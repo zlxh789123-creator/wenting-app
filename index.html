@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="今日宜忌">
+<title>今日宜忌</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body { overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  html { background:var(--bg, #f1ede4); }
+  :root{
+    --line:  rgba(38,34,30,.16);
+    --line2: rgba(38,34,30,.08);
+    --sub:   rgba(38,34,30,.46);
+    --serif: "Songti SC","STSong","SimSun","Noto Serif SC",serif;
+    --sans:  "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,sans-serif;
+    --latin: "Helvetica Neue","Arial",-apple-system,sans-serif;
+  }
+  body {
+    font-family:var(--sans);
+    background:var(--bg, #f1ede4);
+    color:var(--ink, #26221e);
+    transition:background .7s ease, color .7s ease;
+    min-height:100vh; min-height:100dvh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    position:relative;
+  }
+  #art { position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; z-index:0; opacity:.62; }
+  .veil { position:fixed; inset:0; z-index:1;
+    background:linear-gradient(180deg, rgba(241,237,228,.22) 0%, rgba(241,237,228,.4) 50%, rgba(241,237,228,.55) 100%);
+    pointer-events:none; }
+
+  .wrap { position:relative; z-index:2; display:flex; flex-direction:column;
+    padding:20px 22px 18px; }
+
+  /* 主内容纸面板：自适应高度，把文本完整包住 */
+  .panel { background:var(--panel, rgba(252,250,245,.78));
+    border:1px solid rgba(255,255,255,.55); border-radius:16px;
+    box-shadow:0 8px 30px rgba(38,34,30,.06);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    padding:16px 18px 18px; margin-top:14px; }
+
+  .top { flex:0 0 auto; display:flex; justify-content:space-between; align-items:flex-start; }
+  .brand { font-family:var(--serif); font-weight:500; font-size:19px; letter-spacing:9px; color:var(--ink); }
+  .brand .en { display:block; font-family:var(--latin); font-size:9px; letter-spacing:4px;
+    color:var(--accent, var(--sub)); margin-top:7px; font-weight:500; opacity:.85; }
+  .tabs { display:flex; border:1px solid var(--line); }
+  .tab { font-family:var(--sans); font-size:11px; font-weight:400; padding:6px 13px; border:none;
+    background:transparent; color:var(--sub); letter-spacing:2px; }
+  .tab+.tab { border-left:1px solid var(--line); }
+  .tab.on { background:var(--ink); color:var(--bg); }
+
+  .headrow { flex:0 0 auto; display:flex; align-items:stretch; gap:18px; margin-top:16px;
+    padding-bottom:14px; border-bottom:1px solid var(--line); }
+  .datebox { flex:0 0 auto; display:flex; align-items:flex-end; gap:12px;
+    padding-right:18px; border-right:1px solid var(--line2); }
+  .day-num { font-family:var(--serif); font-size:50px; font-weight:300; line-height:.9;
+    letter-spacing:-1px; }
+  .date-meta { display:flex; flex-direction:column; gap:4px; padding-bottom:4px; }
+  .ym { font-family:var(--latin); font-size:11px; letter-spacing:2px; color:var(--sub); }
+  .weekday { font-family:var(--serif); font-size:14px; letter-spacing:3px; }
+  .jieqi { font-family:var(--serif); font-size:12px; letter-spacing:2px; color:var(--sub); }
+
+  .season { flex:1 1 auto; display:flex; flex-direction:column; justify-content:center; min-width:0; }
+  .season-head { display:flex; align-items:baseline; gap:12px; margin-bottom:8px; }
+  .season-name { font-family:var(--serif); font-size:19px; font-weight:400; letter-spacing:4px; line-height:1;
+    border-bottom:2px solid var(--accent, transparent); padding-bottom:3px; }
+  .season-tone { font-family:var(--serif); font-size:11px; letter-spacing:3px; color:var(--sub); }
+  .season-rule { flex:1; height:1px; background:var(--line2); align-self:center; }
+  .season-body { font-family:var(--sans); font-size:11.5px; font-weight:400; line-height:1.8;
+    letter-spacing:.5px; }
+  .season-body .pt { color:var(--ink); }
+  .season-body .yi-mark { font-family:var(--serif); font-weight:500; letter-spacing:2px; margin-right:4px; }
+
+  .energy { flex:0 0 auto; display:flex; gap:12px; margin:2px 0 14px; }
+  .ebar { flex:1; display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .ebar .ename { font-family:var(--serif); font-size:11.5px; letter-spacing:1px; color:var(--ink);
+    text-align:center; }
+  .ebar .etrack { width:100%; height:3px; background:var(--line2); overflow:hidden; }
+  .ebar .efill { height:100%; transition:width .6s ease; min-width:2px; }
+
+  .shensha { flex:0 0 auto; font-family:var(--sans); font-size:11.5px; font-weight:300;
+    letter-spacing:1.5px; line-height:1.8; color:var(--sub);
+    padding-bottom:13px; border-bottom:1px solid var(--line); }
+  .shensha .g { color:var(--ink); }
+  .shensha .sep { opacity:.3; margin:0 8px; }
+
+  .cards { display:flex; flex-direction:column; margin-top:16px; }
+  .card { padding:18px 0; }
+  .card:first-child { padding-top:0; }
+  .card+.card { border-top:1px solid var(--line); }
+  .chead { display:flex; align-items:center; margin-bottom:14px; }
+  .cmark { font-family:var(--serif); font-size:21px; font-weight:400; letter-spacing:2px; line-height:1.2; }
+  .items { display:flex; flex-direction:column; gap:14px; }
+  .item { display:flex; align-items:center; gap:13px; min-width:0; min-height:22px; }
+  .inum { font-family:var(--latin); font-size:10px; color:var(--sub); letter-spacing:1px;
+    flex:0 0 auto; width:16px; line-height:22px; }
+  .item-name { font-family:var(--sans); font-size:15.5px; font-weight:400; letter-spacing:1px;
+    line-height:22px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
+  .ikind { font-family:var(--latin); font-size:8.5px; letter-spacing:2px; color:var(--sub); flex:0 0 auto; line-height:22px; }
+
+  .food { flex:0 0 auto; display:flex; gap:22px; margin-top:14px; padding-top:13px;
+    border-top:1px solid var(--line); }
+  .food-col { flex:1; min-width:0; }
+  .food-head { display:flex; align-items:baseline; gap:8px; margin-bottom:8px; }
+  .food-mark { font-family:var(--serif); font-size:14px; letter-spacing:3px; color:var(--ink); }
+  .food-mark.ji { color:var(--sub); }
+  .food-list { display:flex; flex-direction:column; gap:6px; }
+  .food-item { font-family:var(--sans); font-size:14px; font-weight:300; letter-spacing:.5px;
+    color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  footer { flex:0 0 auto; display:flex; justify-content:flex-start;
+    margin-top:10px; padding-top:11px; border-top:1px solid var(--line); }
+  .reroll { font-family:var(--sans); font-size:11px; font-weight:400; color:var(--ink);
+    letter-spacing:3px; background:transparent; border:1px solid var(--line); padding:9px 20px; }
+  .reroll:active { background:var(--ink); color:var(--bg); }
+
+  .fade { animation:fade .55s ease both; }
+  @keyframes fade { 0%{opacity:0; transform:translateY(5px);} 100%{opacity:1; transform:none;} }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+
+/* ===== 顶层视图导航 + 训练 headline(融合层) ===== */
+.topnav{position:relative;z-index:3;display:flex;gap:0;margin:0 22px;border:1px solid var(--line);border-radius:0;overflow:hidden;}
+.topnav button{flex:1;background:transparent;border:none;border-right:1px solid var(--line);padding:11px 0;font-family:var(--serif);font-size:13px;letter-spacing:3px;color:var(--sub);cursor:pointer;transition:all .25s ease;}
+.topnav button:last-child{border-right:none;}
+.topnav button.active{background:var(--ink, #26221e);color:var(--bg, #f1ede4);}
+.view{display:none;} .view.on{display:block;}
+
+/* 方舟/修行录视图:整页深色底,topnav 反色以保持可读 */
+body.dark-bg{background:#11131a !important;}
+body.dark-bg .topnav{border-color:#2a2e38;}
+body.dark-bg .topnav button{color:#b3ab98;border-right-color:#2a2e38;}
+body.dark-bg .topnav button.active{background:#252a35;color:#ece4d3;}
+
+/* 训练 headline —— 宜忌视图里最显眼的一句 */
+#trainHeadline{position:relative;z-index:2;margin:14px 0 0;padding:16px 18px;
+  background:var(--panel, rgba(252,250,245,.82));border:1px solid rgba(255,255,255,.55);
+  border-left:3px solid var(--accent,#b85c4a);border-radius:14px;
+  box-shadow:0 8px 30px rgba(38,34,30,.06);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);}
+#trainHeadline .th-tag{font-family:var(--latin);font-size:9px;letter-spacing:3px;color:var(--accent,#b85c4a);opacity:.9;margin-bottom:9px;}
+#trainHeadline .th-line{font-family:var(--serif);font-size:19px;font-weight:500;letter-spacing:1px;line-height:1.5;color:var(--ink,#26221e);}
+#trainHeadline .th-foot{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap;}
+#trainHeadline .th-el{font-family:var(--serif);font-size:15px;font-weight:600;}
+#trainHeadline .th-theme{font-family:var(--sans);font-size:11px;color:var(--sub);letter-spacing:1px;flex:1;min-width:80px;}
+#trainHeadline .th-go{font-family:var(--serif);font-size:12px;color:#fff;background:var(--accent,#b85c4a);border:none;border-radius:20px;padding:6px 14px;letter-spacing:2px;cursor:pointer;}
+#trainHeadline .th-go:active{opacity:.85;}
+
+/* 方舟/修行录视图:与宜忌配套的浅色纸面板(生成画布透出) */
+#view-ark, #view-ledger{ }
+.ark-stage{background:var(--panel, rgba(252,250,245,.80));border:1px solid rgba(255,255,255,.55);border-radius:18px;margin:14px 14px 0;padding:18px 16px 24px;box-shadow:0 8px 30px rgba(38,34,30,.06);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);position:relative;z-index:2;}
+
+
+  .ark-stage{
+    /* 角色重映射到宜忌浅色调:--ink=底色, --paper=正文色 */
+    --ink:#f1ede4; --ink-2:rgba(38,34,30,.045); --card:rgba(252,250,245,.86); --card-hi:rgba(252,250,245,.98);
+    --paper:#26221e; --paper-soft:rgba(38,34,30,.56); --paper-faint:rgba(38,34,30,.40);
+    --cinnabar:#b85c4a; --cinnabar-soft:#c8704f;
+    --dai:#5a7184; --dai-soft:#6b8294;
+    --gold:#9a7b3a; --gold-soft:#b08a4a;
+    --line:rgba(38,34,30,.16);
+    --safe-top:env(safe-area-inset-top,0px); --safe-bot:env(safe-area-inset-bottom,0px);
+  }
+  .ark-stage *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  
+  .ark-stage{color:var(--paper);font-family:"Noto Sans SC","Helvetica Neue",sans-serif;font-weight:300;line-height:1.5;}
+  .ark-stage .app{max-width:100%;margin:0 auto;min-height:auto;padding:0 0 12px;position:relative;}
+  .ark-stage .page{display:none;} .ark-stage .page.on{display:block;}
+
+  
+  .ark-stage .topbar{display:flex;justify-content:space-between;align-items:center;}
+  .ark-stage .realm{display:flex;align-items:center;gap:11px;}
+  .ark-stage .realm .orb{width:30px;height:30px;flex-shrink:0;}
+  .ark-stage .realm .orb svg{transform:rotate(-90deg);display:block;}
+  .ark-stage .realm .orb .track{stroke:rgba(38,34,30,.14);} .ark-stage .realm .orb .fill{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .6s ease;}
+  .ark-stage .realm .orb .core{fill:var(--gold);opacity:.18;}
+  .ark-stage .realm .rname{font-family:"Noto Serif SC",serif;font-size:15px;color:var(--paper);letter-spacing:.14em;line-height:1;}
+  .ark-stage .realm .rsub{font-size:9.5px;color:var(--paper-faint);letter-spacing:.1em;margin-top:4px;}
+  .ark-stage .realm .rsub b{color:var(--gold-soft);font-weight:400;}
+  .ark-stage .tb-streak{text-align:right;}
+  .ark-stage .tb-streak .n{font-family:"Noto Serif SC",serif;font-size:22px;color:var(--gold-soft);line-height:1;}
+  .ark-stage .tb-streak .l{font-size:9.5px;color:var(--paper-faint);letter-spacing:.12em;margin-top:3px;}
+
+  
+  .ark-stage .move-head{text-align:center;margin-top:24px;}
+  .ark-stage .move-card{position:relative;}
+  .ark-stage .eyebrow{font-size:10px;letter-spacing:.24em;color:var(--paper-faint);}
+  .ark-stage .move-name{font-family:"Noto Serif SC",serif;font-size:24px;color:var(--paper);letter-spacing:.05em;margin-top:11px;}
+  .ark-stage .move-spec{font-size:12.5px;color:var(--paper-faint);margin-top:7px;letter-spacing:.05em;transition:color 1.2s ease;}
+  .ark-stage .sailing .move-spec{color:var(--dai-soft);}
+  .ark-stage .next-hint{font-size:10.5px;color:var(--paper-faint);letter-spacing:.14em;margin-top:13px;opacity:.7;}
+  .ark-stage .next-hint .nh{color:var(--gold-soft);}
+
+  
+  .ark-stage .scene-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:6px;}
+  .ark-stage .scene{position:relative;width:100%;max-width:340px;aspect-ratio:1/1;}
+  .ark-stage .scene svg{width:100%;height:100%;display:block;overflow:visible;}
+  .ark-stage .k-fill{fill:transparent;transition:fill 1.8s ease,fill-opacity 1.8s ease;}
+  .ark-stage .k-line{stroke:#6f6b60;transition:stroke 1.2s ease;fill:none;}
+  .ark-stage .sailing .k-line{stroke:#a59d8a;}
+  .ark-stage .sailing .fill-dai{fill:#34505d;} .ark-stage .sailing .fill-dai-d{fill:#243843;}
+  .ark-stage .sailing .fill-cinn{fill:#c8503a;} .ark-stage .sailing .fill-cinn-s{fill:#d4795f;}
+  .ark-stage .sailing .fill-gold{fill:#c5a35a;} .ark-stage .sailing .fill-paper{fill:#ece4d3;}
+  .ark-stage .d1{transition-delay:0s;}.ark-stage .d2{transition-delay:.35s;}.ark-stage .d3{transition-delay:.7s;}.ark-stage .d4{transition-delay:1.05s;}.ark-stage .d5{transition-delay:1.4s;}.ark-stage .d6{transition-delay:1.75s;}
+  .ark-stage .time-arc{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;stroke-dasharray:742;stroke-dashoffset:742;opacity:0;transition:opacity 1s ease;}
+  .ark-stage .sailing .time-arc{opacity:1;}
+  @keyframes floatA{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(4px,-7px) rotate(3deg)}}
+  @keyframes floatB{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-5px,5px) rotate(-4deg)}}
+  @keyframes spinSlow{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  .ark-stage .float-a{transform-box:fill-box;transform-origin:center;}.ark-stage .float-b{transform-box:fill-box;transform-origin:center;}
+  .ark-stage .ring-rot{transform-box:fill-box;transform-origin:center;}
+  .ark-stage .sailing .float-a{animation:floatA 7s ease-in-out infinite;}.ark-stage .sailing .float-b{animation:floatB 9s ease-in-out infinite;}
+  .ark-stage .sailing .ring-rot{animation:spinSlow 40s linear infinite;}
+  @media (prefers-reduced-motion:reduce){.ark-stage .sailing .float-a, .ark-stage .sailing .float-b, .ark-stage .sailing .ring-rot{animation:none;}}
+  .ark-stage .scene.split-out{animation:sOut .42s cubic-bezier(.4,0,.2,1) forwards;}
+  .ark-stage .scene.split-in{animation:sIn .5s cubic-bezier(.2,0,.2,1) forwards;}
+  @keyframes sOut{0%{opacity:1;clip-path:inset(0 0 0 0)}100%{opacity:0;clip-path:inset(50% 0 50% 0)}}
+  @keyframes sIn{0%{opacity:0;clip-path:inset(50% 0 50% 0)}100%{opacity:1;clip-path:inset(0 0 0 0)}}
+
+  .ark-stage .tap-hint{font-size:11px;color:var(--paper-faint);letter-spacing:.2em;margin-top:14px;text-align:center;}
+  .ark-stage .sailing .tap-hint{opacity:0;}
+
+  .ark-stage .timer-line{text-align:center;margin-top:4px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .ark-stage .timer-line .t{font-family:"Noto Serif SC",serif;font-size:44px;color:var(--paper-faint);font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.04em;transition:color 1s ease;}
+  .ark-stage .sailing .timer-line .t{color:var(--paper);}
+  .ark-stage .timer-line .set{font-size:10.5px;color:var(--paper-faint);letter-spacing:.16em;margin-top:8px;min-height:14px;}
+
+  .ark-stage .btn{width:100%;border:none;border-radius:16px;padding:17px;font-family:"Noto Serif SC",serif;font-size:17px;letter-spacing:.22em;cursor:pointer;transition:all .3s ease;}
+  .ark-stage .btn-primary{background:linear-gradient(108deg,var(--cinnabar),#b5472f);color:#fff;box-shadow:0 4px 16px rgba(200,80,58,.22);}
+  .ark-stage .btn-quiet{background:var(--card);color:var(--paper-soft);border:1px solid var(--line);margin-top:10px;letter-spacing:.18em;font-size:15px;}
+  .ark-stage .sub-hint{font-size:10.5px;color:var(--paper-faint);margin-top:11px;letter-spacing:.04em;text-align:center;min-height:14px;}
+
+  
+  .ark-stage .done-card{text-align:center;padding:30px 10px;}
+  .ark-stage .done-card .seal{width:60px;height:60px;margin:0 auto 16px;border-radius:50%;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif SC",serif;font-size:24px;color:var(--gold);}
+  .ark-stage .done-card .score{font-family:"Noto Serif SC",serif;font-size:48px;color:var(--paper);line-height:1;}
+  .ark-stage .done-card .slbl{font-size:11px;color:var(--paper-faint);letter-spacing:.16em;margin-top:8px;}
+  .ark-stage .done-card .verdict{font-family:"Noto Serif SC",serif;font-size:15px;color:var(--cinnabar-soft);margin-top:16px;letter-spacing:.06em;}
+  .ark-stage .done-card .gains{display:flex;justify-content:center;gap:0;margin-top:20px;border-top:1px solid var(--line);padding-top:16px;}
+  .ark-stage .done-card .g{padding:0 18px;border-right:1px solid var(--line);} .ark-stage .done-card .g:last-child{border-right:none;}
+  .ark-stage .done-card .g .v{font-family:"Noto Serif SC",serif;font-size:18px;color:var(--gold-soft);} .ark-stage .done-card .g .k{font-size:9.5px;color:var(--paper-faint);margin-top:4px;letter-spacing:.06em;}
+
+  
+  .ark-stage .ledger-top{display:flex;justify-content:space-between;align-items:baseline;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:18px;}
+  .ark-stage .ledger-top .li{text-align:center;flex:1;}
+  .ark-stage .ledger-top .li .v{font-family:"Noto Serif SC",serif;font-size:20px;color:var(--gold-soft);line-height:1;}
+  .ark-stage .ledger-top .li .k{font-size:9.5px;color:var(--paper-faint);letter-spacing:.1em;margin-top:5px;}
+  .ark-stage .sec-h{font-family:"Noto Serif SC",serif;font-size:15px;color:var(--paper);letter-spacing:.12em;margin:22px 2px 12px;}
+  .ark-stage .titles .t-row{display:flex;align-items:baseline;gap:10px;background:var(--ink-2);border:1px solid var(--line);border-radius:11px;padding:11px 14px;margin-bottom:8px;}
+  .ark-stage .titles .t-row.locked{opacity:.45;}
+  .ark-stage .titles .t-name{font-family:"Noto Serif SC",serif;font-size:14px;color:var(--gold-soft);letter-spacing:.06em;flex-shrink:0;}
+  .ark-stage .titles .t-meta{font-size:10.5px;color:var(--paper-faint);letter-spacing:.02em;text-align:right;flex:1;}
+  .ark-stage .pro-group{margin-bottom:18px;}
+  .ark-stage .pro-group .gh{font-size:11px;color:var(--dai-soft);letter-spacing:.16em;margin:0 2px 9px;}
+  .ark-stage .pro-card{display:flex;align-items:center;gap:13px;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 14px;margin-bottom:8px;cursor:pointer;}
+  .ark-stage .pro-card .ico{width:42px;height:42px;flex-shrink:0;}
+  .ark-stage .pro-card .ico svg{width:100%;height:100%;display:block;}
+  .ark-stage .pro-card .ico .ico-geo{border-radius:50%;background:var(--ink-2);overflow:visible;}
+  .ark-stage .pro-card .info{flex:1;min-width:0;}
+  .ark-stage .pro-card .pn{font-family:"Noto Serif SC",serif;font-size:14px;color:var(--paper);letter-spacing:.04em;}
+  .ark-stage .pro-card .pn .tier{font-size:10px;color:var(--paper-faint);margin-left:6px;letter-spacing:.04em;}
+  .ark-stage .pro-card .bar{height:5px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden;}
+  .ark-stage .pro-card .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--dai),var(--gold));border-radius:3px;}
+  .ark-stage .pro-card .pm{font-size:9.5px;color:var(--paper-faint);margin-top:6px;letter-spacing:.04em;}
+  .ark-stage .pro-detail{font-size:11px;color:var(--paper-soft);background:var(--ink-2);border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin:-2px 0 8px;line-height:1.7;display:none;}
+  .ark-stage .pro-detail.on{display:block;}
+
+  
+  .ark-stage .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;display:flex;justify-content:center;gap:10px;padding:12px 22px calc(var(--safe-bot) + 14px);background:linear-gradient(180deg,rgba(17,19,26,0),var(--ink) 45%);z-index:20;}
+  .ark-stage .nav button{flex:1;max-width:160px;background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px;cursor:pointer;color:var(--paper-soft);font-family:"Noto Serif SC",serif;font-size:15px;letter-spacing:.14em;}
+  .ark-stage .nav button.active{background:var(--card-hi);border-color:var(--dai);color:var(--paper);}
+  
+  .ark-stage .jieqi .time-arc{stroke:var(--gold-soft);}
+  .ark-stage .jieqi .scene svg{filter:drop-shadow(0 0 10px rgba(197,163,90,.15));}
+  
+  .ark-stage .sign{flex:1;background:linear-gradient(170deg,rgba(252,250,245,.95),rgba(245,240,230,.85));border:1px solid var(--line);border-radius:14px;padding:18px 10px;text-align:center;cursor:pointer;transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease;}
+  .ark-stage .sign:active{transform:scale(.96);}
+  .ark-stage .sign.flip{animation:signFlip .5s ease;}
+  @keyframes signFlip{0%{transform:rotateY(90deg);opacity:0;}100%{transform:rotateY(0);opacity:1;}}
+  .ark-stage .sign .el{width:34px;height:34px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"Noto Serif SC",serif;font-size:18px;color:#fff;}
+  .ark-stage .sign .snm{font-family:"Noto Serif SC",serif;font-size:13px;color:var(--paper);letter-spacing:.04em;line-height:1.4;}
+  .ark-stage .sign .sef{font-size:10px;color:var(--gold-soft);margin-top:7px;letter-spacing:.03em;}
+  .ark-stage .lazy-chip{flex:1;background:var(--ink-2);border:1px solid var(--line);border-radius:11px;color:var(--paper-soft);font-size:11px;padding:9px 8px;letter-spacing:.04em;cursor:pointer;font-family:"Noto Sans SC",sans-serif;transition:opacity .2s;}
+  .ark-stage .lazy-chip b{color:var(--gold-soft);font-weight:400;}
+  .ark-stage .lazy-chip.used{opacity:.4;}
+  .ark-stage .lazy-chip.active{border-color:var(--gold);color:var(--gold-soft);}
+
+</style>
+</head>
+<body>
+  <canvas id="art"></canvas>
+  <div class="veil"></div>
+
+  <div class="topnav">
+    <button class="active" data-view="yiji">宜 忌</button>
+    <button data-view="ark">方 舟</button>
+    <button data-view="ledger">修行录</button>
+  </div>
+
+  <!-- ===== 视图:宜忌(host,含训练 headline) ===== -->
+  <div class="view on" id="view-yiji">
+    <div class="wrap">
+    <div class="top">
+      <div class="brand">今日宜忌<span class="en" id="styleTag">TODAY · YI &amp; JI</span></div>
+      <div class="tabs">
+        <button class="tab on" id="tabToday">今日</button>
+        <button class="tab" id="tabTomorrow">明日</button>
+      </div>
+    </div>
+
+    <div class="headrow">
+      <div class="datebox">
+        <div class="day-num" id="dayNum">21</div>
+        <div class="date-meta">
+          <div class="ym" id="ym">2026 / 06</div>
+          <div class="weekday" id="weekday">星期日</div>
+          <div class="jieqi" id="jieqi">夏至</div>
+        </div>
+      </div>
+      <div class="season" id="season"></div>
+    </div>
+
+    <div id="trainHeadline"></div>
+
+    <div class="panel">
+      <div class="energy" id="energy"></div>
+      <div class="shensha" id="shensha"></div>
+
+      <div class="cards">
+        <div class="card" id="yiCard">
+          <div class="chead"><div class="cmark">宜</div></div>
+          <div class="items" id="yiItems"></div>
+        </div>
+        <div class="card" id="jiCard">
+          <div class="chead"><div class="cmark">忌</div></div>
+          <div class="items" id="jiItems"></div>
+        </div>
+      </div>
+
+      <div class="food" id="food">
+        <div class="food-col">
+          <div class="food-head"><span class="food-mark">食 宜</span></div>
+          <div class="food-list" id="yiFoodList"></div>
+        </div>
+        <div class="food-col">
+          <div class="food-head"><span class="food-mark ji">食 忌</span></div>
+          <div class="food-list" id="jiFoodList"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <button class="reroll" id="reroll">换 一 批</button>
+    </footer>
+  </div>
+  </div>
+
+  <!-- ===== 视图:方舟(深色舞台) ===== -->
+  <div class="view" id="view-ark">
+    <div class="ark-stage">
+      <div class="app">
+        <!-- ===================== 云游 PAGE ===================== -->
+  <div class="page on" id="page-roam">
+    <div class="topbar">
+      <div class="realm">
+        <div class="orb">
+          <svg width="30" height="30" viewBox="0 0 30 30">
+            <circle class="core" cx="15" cy="15" r="9"/>
+            <circle class="track" cx="15" cy="15" r="12" fill="none" stroke-width="2.5"/>
+            <circle class="fill" id="orbFill" cx="15" cy="15" r="12" fill="none" stroke-width="2.5" stroke-dasharray="75.4" stroke-dashoffset="75.4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="rname" id="realmName">炼气 · 一层</div>
+          <div class="rsub">本层修为 <b id="realmPct">0</b></div>
+        </div>
+      </div>
+      <div class="tb-streak"><div class="n" id="streakN">0</div><div class="l">连续修行 · 天</div><div class="l" id="coinN" style="color:var(--gold-soft);margin-top:5px;">◇ 0 币</div></div>
+    </div>
+
+    <!-- buff -->
+    <div id="buffStrip" style="margin-top:16px;background:linear-gradient(108deg,rgba(200,80,58,.13),rgba(200,80,58,.03));border:1px solid rgba(200,80,58,.3);border-radius:14px;padding:12px 15px;display:flex;gap:12px;align-items:center;">
+      <div style="width:7px;align-self:stretch;border-radius:4px;background:linear-gradient(var(--cinnabar),var(--cinnabar-soft));flex-shrink:0;"></div>
+      <div style="flex:1;">
+        <div style="font-size:9.5px;letter-spacing:.2em;color:var(--cinnabar-soft);margin-bottom:4px;">今日天时 · <span id="daoHeartName" style="color:var(--gold-soft);">平和</span></div>
+        <div id="buffName" style="font-family:'Noto Serif SC',serif;font-size:15px;color:var(--paper);"></div>
+      </div>
+      <button id="prayBtn" style="flex-shrink:0;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--gold-soft);font-size:11px;padding:7px 10px;letter-spacing:.08em;cursor:pointer;font-family:'Noto Serif SC',serif;">祈福<br><span style="font-size:9px;color:var(--paper-faint);">10币</span></button>
+    </div>
+
+    <div id="lazyRow" style="display:flex;gap:8px;margin-top:10px;">
+      <button class="lazy-chip" id="deloadChip">省力符 · 今日轻量 <b>15币</b></button>
+      <button class="lazy-chip" id="skipChip">免修此式 · <b id="skipCost">免费</b></button>
+    </div>
+
+    <!-- normal: move + scene + timer -->
+    <div id="roamMain">
+      <div class="move-head">
+        <div class="move-card">
+          <div class="eyebrow" id="eyebrow">今日云游 · 第一式</div>
+          <div class="move-name" id="moveName">—</div>
+          <div class="move-spec" id="moveSpec">—</div>
+        </div>
+        <div class="next-hint" id="nextHint"></div>
+      </div>
+
+      <div class="scene-wrap">
+        <div class="scene" id="scene">
+          <svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg">
+            <g id="comp"></g>
+            <circle class="time-arc" id="timeArc" cx="180" cy="186" r="118" transform="rotate(-90 180 186)"/>
+          </svg>
+        </div>
+        <div class="tap-hint" id="tapHint">点击下方 · 启程云游</div>
+      </div>
+
+      <div class="timer-line"><div class="t" id="timeT">--:--</div><div class="set" id="setT"></div></div>
+
+      <button class="btn btn-primary" id="roamBtn">云 游</button>
+      <button class="btn btn-primary" id="nextSetBtn" style="display:none;background:linear-gradient(108deg,var(--dai),#48606f);box-shadow:0 4px 16px rgba(90,113,132,.25);">开始下一组</button>
+      <button class="btn btn-quiet" id="doneBtn" style="display:none;">完成此式 · 翻页</button>
+      <button class="btn btn-quiet" id="restBtn" style="display:none;">今日收功 · 结算</button>
+      <div class="sub-hint" id="subHint">静止时素描线稿 · 云游即奏响设色</div>
+    </div>
+
+    <!-- day settled -->
+    <div id="roamDone" style="display:none;">
+      <div class="done-card">
+        <div class="seal" id="doneSeal">圆</div>
+        <div class="score" id="doneScore">0</div>
+        <div class="slbl">今日修为总分</div>
+        <div class="verdict" id="doneVerdict"></div>
+        <div class="gains">
+          <div class="g"><div class="v" id="gCoin">0</div><div class="k">方舟币</div></div>
+          <div class="g"><div class="v" id="gDao">0</div><div class="k">道行</div></div>
+          <div class="g"><div class="v" id="gStreak">0</div><div class="k">连续天</div></div>
+        </div>
+      </div>
+      <div id="btBanner" style="display:none;margin-top:18px;background:linear-gradient(108deg,rgba(197,163,90,.16),rgba(197,163,90,.04));border:1px solid rgba(197,163,90,.4);border-radius:14px;padding:16px;">
+        <div style="font-family:'Noto Serif SC',serif;font-size:15px;color:var(--gold-soft);letter-spacing:.08em;">修为已满 · 可突破至 <span class="bt-to">筑基</span></div>
+        <div style="font-size:11px;color:var(--paper-faint);margin-top:6px;">道基稳固,可引动天劫、跃迁境界</div>
+        <button class="btn btn-primary" id="btBtn" style="margin-top:12px;padding:13px;font-size:15px;">引动天劫 · 突破</button>
+      </div>
+      <button class="btn btn-quiet" id="reviewBtn" style="margin-top:6px;">查看修行录</button>
+    </div>
+  </div>
+
+  
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 视图:修行录 ===== -->
+  <div class="view" id="view-ledger">
+    <div class="ark-stage">
+      <div class="app">
+        <div class="page on" id="page-ledger-host">
+        <!-- ===================== 修行录 PAGE ===================== -->
+  <div id="page-ledger">
+    <div class="ledger-top">
+      <div class="li"><div class="v" id="lDao">0</div><div class="k">道行</div></div>
+      <div class="li"><div class="v" id="lRealm">炼气一层</div><div class="k">境界</div></div>
+      <div class="li"><div class="v" id="lStreak">0</div><div class="k">连续天</div></div>
+    </div>
+
+    <div id="weekBlock" style="background:var(--ink-2);border:1px solid var(--line);border-radius:13px;padding:13px 15px;margin-bottom:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <div style="font-family:'Noto Serif SC',serif;font-size:13px;letter-spacing:.1em;color:var(--paper);">本周周课</div>
+        <div style="font-size:11px;color:var(--paper-faint);"><span id="weekCur">0</span> / <span id="weekGoal">0</span></div>
+      </div>
+      <div style="height:6px;border-radius:3px;background:var(--line);margin-top:9px;overflow:hidden;"><i id="weekBar" style="display:block;height:100%;background:linear-gradient(90deg,var(--cinnabar),var(--gold));border-radius:3px;width:0%;"></i></div>
+      <div id="weekMsg" style="font-size:10px;color:var(--paper-faint);margin-top:7px;letter-spacing:.04em;">累计本周修为,达标得周课圆满称号</div>
+    </div>
+
+    <div class="sec-h">道号墙</div>
+    <div class="titles" id="titlesWall"></div>
+
+    <div class="sec-h">百艺修行</div>
+    <div id="proGroups"></div>
+  </div>
+
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="prayMask" class="ark-stage" style="display:none;position:fixed;inset:0;margin:0;padding:26px;background:rgba(38,34,30,.55);border:none;border-radius:0;box-shadow:none;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:50;align-items:center;justify-content:center;">
+  <div style="max-width:420px;width:100%;background:rgba(250,247,240,.96);border:1px solid rgba(255,255,255,.6);border-radius:18px;padding:24px 20px;box-shadow:0 16px 50px rgba(38,34,30,.22);">
+    <div style="text-align:center;margin-bottom:6px;font-family:'Noto Serif SC',serif;font-size:19px;letter-spacing:.14em;color:var(--paper);">祈 福 · 择 天 时</div>
+    <div style="text-align:center;font-size:11px;color:var(--paper-faint);letter-spacing:.06em;margin-bottom:22px;">焚香一炷,择一签为今日天时 · 每日一次 · 耗 10 方舟币</div>
+    <div id="prayTriple" style="display:flex;gap:12px;justify-content:center;"></div>
+    <div style="text-align:center;margin-top:22px;">
+      <button id="prayCancel" style="background:transparent;border:1px solid var(--line);border-radius:12px;color:var(--paper-soft);font-size:13px;padding:10px 26px;letter-spacing:.1em;cursor:pointer;font-family:'Noto Serif SC',serif;">心诚则灵 · 暂不</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== Almanac 模块:今日宜忌完整算法,对外只暴露 computeDay/常量 ===== */
+const Almanac = (function(){
+
+/* ═══════════ 算法（节气→干支→五行→生克冲合→神煞；季节循证主轴）═══════════ */
+const GAN=["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+const ZHI=["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+const WX=["木","火","土","金","水"];
+const GAN_WX={甲:"木",乙:"木",丙:"火",丁:"火",戊:"土",己:"土",庚:"金",辛:"金",壬:"水",癸:"水"};
+const GAN_YY={甲:"阳",乙:"阴",丙:"阳",丁:"阴",戊:"阳",己:"阴",庚:"阳",辛:"阴",壬:"阳",癸:"阴"};
+const ZHI_WX={子:"水",丑:"土",寅:"木",卯:"木",辰:"土",巳:"火",午:"火",未:"土",申:"金",酉:"金",戌:"土",亥:"水"};
+const ZHI_HIDE={子:["水"],丑:["土","水","金"],寅:["木","火","土"],卯:["木"],辰:["土","木","水"],巳:["火","土","金"],午:["火","土"],未:["土","火","木"],申:["金","水","土"],酉:["金"],戌:["土","火","金"],亥:["水","木"]};
+const SHENG={木:"火",火:"土",土:"金",金:"水",水:"木"};
+const KE={木:"土",土:"水",水:"火",火:"金",金:"木"};
+const LIUHE={子:"丑",丑:"子",寅:"亥",亥:"寅",卯:"戌",戌:"卯",辰:"酉",酉:"辰",巳:"申",申:"巳",午:"未",未:"午"};
+const LIUCHONG={子:"午",午:"子",丑:"未",未:"丑",寅:"申",申:"寅",卯:"酉",酉:"卯",辰:"戌",戌:"辰",巳:"亥",亥:"巳"};
+const SANHE=[{z:["申","子","辰"],wx:"水"},{z:["亥","卯","未"],wx:"木"},{z:["寅","午","戌"],wx:"火"},{z:["巳","酉","丑"],wx:"金"}];
+const GANHE={甲:"己",己:"甲",乙:"庚",庚:"乙",丙:"辛",辛:"丙",丁:"壬",壬:"丁",戊:"癸",癸:"戊"};
+const JIEQI=["春分","清明","谷雨","立夏","小满","芒种","夏至","小暑","大暑","立秋","处暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至","小寒","大寒","立春","雨水","惊蛰"];
+const SEASON_WX={寅:"木",卯:"木",辰:"土",巳:"火",午:"火",未:"土",申:"金",酉:"金",戌:"土",亥:"水",子:"水",丑:"土"};
+
+const SEASON_INFO={
+  木:{name:"春",tone:"生发",body:"白昼渐长，气向外舒展。<span class='pt'><span class='yi-mark'>宜</span>多动、立计划、晒太阳。</span>"},
+  火:{name:"夏",tone:"绽放",body:"日长，代谢与情绪活跃。<span class='pt'><span class='yi-mark'>宜</span>补水、午间避热、夜里别熬太晚，护好睡眠。</span>"},
+  土:{name:"长夏",tone:"运化",body:"季节过渡，湿重易倦。<span class='pt'><span class='yi-mark'>宜</span>三餐规律、轻食、稳住作息。</span>"},
+  金:{name:"秋",tone:"收敛",body:"干燥，日照渐短。<span class='pt'><span class='yi-mark'>宜</span>润燥多水、早睡、向内收一收。</span>"},
+  水:{name:"冬",tone:"封藏",body:"日短，易低落困倦（季节性情绪真实存在）。<span class='pt'><span class='yi-mark'>宜</span>多接光、保暖、蓄养休息。</span>"}
+};
+
+function getGanZhiDay(date){const anchor=Date.UTC(2000,0,1);const d0=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());const days=Math.round((d0-anchor)/86400000);let gi=(4+days)%10;if(gi<0)gi+=10;let zi=(6+days)%12;if(zi<0)zi+=12;return {gan:GAN[gi],zhi:ZHI[zi],gi,zi};}
+function getGanZhiYear(y){let gi=(y-4)%10;if(gi<0)gi+=10;let zi=(y-4)%12;if(zi<0)zi+=12;return{gan:GAN[gi],zhi:ZHI[zi]};}
+function solarLongitude(date){const JD=date.getTime()/86400000+2440587.5;const T=(JD-2451545.0)/36525;let L=280.46646+36000.76983*T;const M=(357.52911+35999.05029*T)*Math.PI/180;const C=(1.914602-0.004817*T)*Math.sin(M)+0.019993*Math.sin(2*M)+0.000289*Math.sin(3*M);L=(L+C)%360;if(L<0)L+=360;return L;}
+function getJieQi(date){return JIEQI[Math.floor((solarLongitude(date)%360)/15)%24];}
+function getMonthZhi(date){let deg=(solarLongitude(date)-315+360)%360;const o=["寅","卯","辰","巳","午","未","申","酉","戌","亥","子","丑"];return o[Math.floor(deg/30)%12];}
+
+function energyVector(dayGan,dayZhi,monthZhi){const e={木:0,火:0,土:0,金:0,水:0};e[GAN_WX[dayGan]]+=3;ZHI_HIDE[dayZhi].forEach((w,i)=>{e[w]+=(i===0?2:1);});const ling=SEASON_WX[monthZhi],xiang=SHENG[ling];e[ling]+=3;e[xiang]+=2;return {e,ling,xiang};}
+function relations(dayZhi,monthZhi,yearZhi,dayGan,monthGan){const rel={合:[],冲:[],三合:[],天干合:[]};if(LIUHE[dayZhi]===monthZhi)rel.合.push(1);if(LIUHE[dayZhi]===yearZhi)rel.合.push(1);if(LIUCHONG[dayZhi]===monthZhi)rel.冲.push(1);if(LIUCHONG[dayZhi]===yearZhi)rel.冲.push(1);for(const h of SANHE){if(h.z.includes(dayZhi)){const o=h.z.filter(z=>z!==dayZhi);if(o.some(z=>z===monthZhi||z===yearZhi))rel.三合.push(h.wx);}}if(GANHE[dayGan]===monthGan)rel.天干合.push(1);return rel;}
+
+function shenSha(dayGan,dayZhi,monthZhi,rel,vec){
+  const tags=[];const ling=vec.ling;const dWx=GAN_WX[dayGan];
+  if(rel.合.length||rel.三合.length||rel.天干合.length) tags.push({t:"合拍",good:true});
+  if(SHENG[ling]===dWx) tags.push({t:"得助",good:true});
+  if(dWx===ling)        tags.push({t:"在状态",good:true});
+  if(["寅","申","巳","亥"].includes(dayZhi)) tags.push({t:"宜走动",good:true});
+  if(GAN_YY[dayGan]==="阳"&&rel.冲.length===0) tags.push({t:"气顺",good:true});
+  if(rel.冲.length) tags.push({t:"易摩擦",good:false});
+  if(KE[ling]===dWx) tags.push({t:"易耗",good:false});
+  if(KE[dWx]===ling) tags.push({t:"过用力",good:false});
+  if(["子","午","卯","酉"].includes(dayZhi)&&rel.冲.length) tags.push({t:"情绪浮",good:false});
+  if(["辰","戌","丑","未"].includes(dayZhi)) tags.push({t:"宜静",good:false});
+  if(!tags.some(x=>x.good)) tags.push({t:"平稳",good:true});
+  if(!tags.some(x=>!x.good)) tags.push({t:"小耗",good:false});
+  return tags.slice(0,5);
+}
+
+const YI=[
+  {t:"冥想一分钟只数呼吸",w:"水",k:"静"},{t:"读5页放下很久的书",w:"水",k:"静"},
+  {t:"清空一个抽屉",w:"金",k:"静"},{t:"临一页字帖",w:"土",k:"静"},
+  {t:"抄一首短诗",w:"水",k:"静"},{t:"午休时闭眼十分钟",w:"水",k:"静"},
+  {t:"泡脚到肩膀沉下来",w:"水",k:"静"},{t:"整理桌面一个角落",w:"金",k:"静"},
+  {t:"今晚早睡30分钟",w:"水",k:"静"},{t:"睡前十分钟不碰手机",w:"水",k:"静"},
+  {t:"深呼吸五次放下肩膀",w:"金",k:"静"},{t:"做五分钟肩颈放松",w:"金",k:"静"},
+  {t:"写下今天感谢三件事",w:"土",k:"静"},{t:"记录今天每餐不评判",w:"土",k:"静"},
+  {t:"睡前拉伸五分钟",w:"木",k:"静"},{t:"列明天三件要事",w:"金",k:"静"},
+  {t:"通勤路上听一节课",w:"金",k:"动"},{t:"午饭后散步十分钟",w:"木",k:"动"},
+  {t:"窗边晒五分钟太阳",w:"火",k:"动"},{t:"学德语15分钟攻语法",w:"金",k:"动"},
+  {t:"专注工作番茄钟45分钟",w:"金",k:"动"},{t:"把拖很久的小事做完",w:"金",k:"动"},
+  {t:"读一篇专业文章做笔记",w:"金",k:"动"},{t:"复盘今天学到的一点",w:"金",k:"动"},
+  {t:"工位起身活动两分钟",w:"木",k:"动"},{t:"给老朋友发条消息",w:"火",k:"动"},
+  {t:"想买的先收藏48小时",w:"金",k:"动"},{t:"为长期目标走一小步",w:"木",k:"动"},
+  {t:"给植物浇水修叶",w:"木",k:"动"},{t:"背十个新单词",w:"金",k:"动"},
+  /* 食宜——选自你的240道PCOS友好菜单（意大利超市当季食材），按季节冷暖标注 */
+  /* 冬 warm */
+  {t:"韩式牛肉萝卜汤",w:"水",k:"食",s:"warm"},{t:"日式味噌鲭鱼配芜菁",w:"水",k:"食",s:"warm"},
+  {t:"川式麻婆豆腐少油版",w:"火",k:"食",s:"warm"},{t:"韩式泡菜豆腐锅配蛤蜊",w:"水",k:"食",s:"warm"},
+  {t:"中式番茄牛腩炖白萝卜",w:"火",k:"食",s:"warm"},{t:"印度红扁豆咖喱配菠菜",w:"木",k:"食",s:"warm"},
+  {t:"韩式辣炖鳕鱼配豆腐",w:"水",k:"食",s:"warm"},{t:"托斯卡纳黑甘蓝白豆汤",w:"木",k:"食",s:"warm"},
+  {t:"日式关东煮配萝卜鸡蛋",w:"土",k:"食",s:"warm"},{t:"韩式黄豆芽汤配牛肉",w:"金",k:"食",s:"warm"},
+  /* 春 neutral */
+  {t:"日式照烧三文鱼配芦笋",w:"金",k:"食",s:"neutral"},{t:"中式蒜蓉西兰花炒虾仁",w:"金",k:"食",s:"neutral"},
+  {t:"日式芦笋牛肉卷",w:"木",k:"食",s:"neutral"},{t:"中式清炒豌豆苗配虾仁",w:"木",k:"食",s:"neutral"},
+  {t:"川式宫保鸡丁无糖版",w:"火",k:"食",s:"neutral"},{t:"印度菠菜芝士",w:"木",k:"食",s:"neutral"},
+  {t:"中式白灼芥蓝配蚝油",w:"木",k:"食",s:"neutral"},{t:"印度鹰嘴豆咖喱",w:"土",k:"食",s:"neutral"},
+  {t:"中式清蒸鲈鱼配姜葱",w:"金",k:"食",s:"neutral"},{t:"西班牙鹰嘴豆菠菜炖菜",w:"木",k:"食",s:"neutral"},
+  {t:"泰式罗勒鸡肉碎配花椰菜饭",w:"火",k:"食",s:"neutral"},{t:"中式蚝油芥兰",w:"木",k:"食",s:"neutral"},
+  /* 夏 cool */
+  {t:"泰式柚子沙拉配烤鸡胸",w:"木",k:"食",s:"cool"},{t:"西班牙冷番茄汤",w:"木",k:"食",s:"cool"},
+  {t:"日式冷豆腐配紫苏生姜",w:"水",k:"食",s:"cool"},{t:"川式凉拌鸡丝配黄瓜",w:"金",k:"食",s:"cool"},
+  {t:"泰式青木瓜沙拉配虾",w:"木",k:"食",s:"cool"},{t:"韩式凉拌黄瓜配烤鲭鱼",w:"水",k:"食",s:"cool"},
+  {t:"越南牛肉生菜包配香草",w:"木",k:"食",s:"cool"},{t:"泰式芒果鸡肉沙拉",w:"火",k:"食",s:"cool"},
+  {t:"日式冷荞麦面配天妇罗虾",w:"金",k:"食",s:"cool"},{t:"番茄罗勒沙拉配马苏里拉",w:"木",k:"食",s:"cool"},
+  /* 通用 neutral */
+  {t:"泰式青咖喱鸡配西兰花",w:"火",k:"食",s:"neutral"},{t:"越南牛肉河粉荞麦版",w:"水",k:"食",s:"neutral"},
+  {t:"日式茶碗蒸配香菇鸡肉",w:"土",k:"食",s:"neutral"},{t:"西班牙蒜香大虾配芝麻菜",w:"金",k:"食",s:"neutral"},
+  {t:"中式干煸四季豆配鹰嘴豆",w:"木",k:"食",s:"neutral"},{t:"日法味噌黄油扇贝配韭葱",w:"水",k:"食",s:"warm"},
+  {t:"中式清蒸鳕鱼配豆豉",w:"金",k:"食",s:"neutral"},{t:"西班牙烤红椒鳕鱼配橄榄",w:"金",k:"食",s:"neutral"},
+  {t:"泰式椰浆南瓜汤配虾",w:"土",k:"食",s:"warm"},{t:"韩式拌饭藜麦版配蔬菜",w:"土",k:"食",s:"neutral"},
+  {t:"中式青椒炒牛肉",w:"火",k:"食",s:"neutral"},{t:"日式照烧鸡肉配西葫芦",w:"金",k:"食",s:"neutral"},
+  {t:"西班牙烤蔬菜配凤尾鱼",w:"木",k:"食",s:"neutral"},{t:"韩式大酱汤配西葫芦豆腐",w:"水",k:"食",s:"warm"},
+  /* 补充——修订版川菜炖煮蒸炒款 */
+  {t:"川式萝卜炖牛腩",w:"水",k:"食",s:"warm"},{t:"川式开水白菜配虾仁",w:"金",k:"食",s:"warm"},
+  {t:"川式酸菜鱼少油版配豆芽",w:"金",k:"食",s:"neutral"},{t:"川式水煮牛肉少油版配生菜",w:"火",k:"食",s:"warm"},
+  {t:"川式番茄豆腐炖巴沙鱼",w:"火",k:"食",s:"neutral"},{t:"川式鱼香肉丝少糖版配木耳",w:"火",k:"食",s:"neutral"},
+  {t:"川式酸辣汤配豆腐鸡蛋",w:"水",k:"食",s:"warm"},{t:"川式手撕包菜干锅版",w:"木",k:"食",s:"neutral"},
+  {t:"川式回锅肉配卷心菜",w:"火",k:"食",s:"warm"},{t:"川式芙蓉鸡片滑炒",w:"金",k:"食",s:"neutral"},
+  {t:"川式青椒炒鸡胸",w:"火",k:"食",s:"neutral"},{t:"川式水煮鱼片配豆苗",w:"金",k:"食",s:"neutral"},
+  {t:"川式蒜蓉炒豌豆苗配虾仁",w:"木",k:"食",s:"neutral"},{t:"川式蒜蓉粉丝蒸扇贝",w:"水",k:"食",s:"neutral"},
+  {t:"川式口水鸡少油版",w:"火",k:"食",s:"cool"},{t:"川式凉拌鸡丝配芝麻黄瓜",w:"金",k:"食",s:"cool"},
+  /* 补充——夏秋当季 */
+  {t:"日式素面配冷高汤与虾",w:"金",k:"食",s:"cool"},{t:"中式鱼香茄子少油版配鸡胸",w:"火",k:"食",s:"neutral"},
+  {t:"越南凉拌米线碗配烤肉",w:"木",k:"食",s:"cool"},{t:"韩式凉拌海带配三文鱼",w:"水",k:"食",s:"cool"},
+  {t:"西班牙凉番茄杏仁汤配葡萄",w:"木",k:"食",s:"cool"},{t:"泰式凉拌牛肉沙拉",w:"火",k:"食",s:"cool"},
+  {t:"日式毛豆冷豆腐配柴鱼",w:"水",k:"食",s:"cool"},{t:"中式清蒸丝瓜配虾米",w:"金",k:"食",s:"cool"},
+  {t:"泰式椰浆青咖喱海鲜",w:"火",k:"食",s:"warm"},{t:"印度番茄扁豆汤",w:"木",k:"食",s:"warm"},
+  {t:"日式什锦菌菇炊饭藜麦版配鸡肉",w:"土",k:"食",s:"neutral"},{t:"中式香菇滑鸡",w:"土",k:"食",s:"neutral"},
+  {t:"泰式菌菇椰浆汤配虾",w:"土",k:"食",s:"warm"},{t:"韩式菌菇豆腐锅",w:"水",k:"食",s:"warm"},
+  {t:"西班牙烤野菇配蒜与欧芹",w:"土",k:"食",s:"neutral"},{t:"越南牛肉香菇炒空心菜",w:"木",k:"食",s:"neutral"},
+  {t:"日式蚕豆豆腐沙拉配芝麻",w:"木",k:"食",s:"cool"},{t:"日式春季筑前煮鸡肉根菜",w:"土",k:"食",s:"warm"},
+  {t:"中式韭菜炒鸡蛋配虾",w:"木",k:"食",s:"neutral"},{t:"泰式柠檬清蒸海鲈",w:"金",k:"食",s:"cool"},
+  {t:"日式照烧鸡肉配西葫芦",w:"金",k:"食",s:"neutral"},{t:"中式蒜蓉西葫芦炒虾",w:"金",k:"食",s:"neutral"},
+  {t:"印度茄子咖喱",w:"木",k:"食",s:"warm"},{t:"日法紫苏味噌烤茄子配三文鱼",w:"水",k:"食",s:"neutral"}
+];
+const JI=[
+  {t:"忌用忙碌掩盖逃避",w:"火",k:"觉"},{t:"忌拿别人的节奏量自己",w:"金",k:"觉"},
+  {t:"忌深夜替明天预支焦虑",w:"水",k:"觉"},{t:"忌抓着凉透的关系不放",w:"土",k:"觉"},
+  {t:"忌为被看见而枯竭",w:"火",k:"觉"},{t:"忌把休息当奖赏来赚",w:"土",k:"觉"},
+  {t:"忌反复打磨该放手的事",w:"金",k:"觉"},{t:"忌让屏幕里的人定义你",w:"火",k:"觉"},
+  {t:"忌情绪满时做大决定",w:"火",k:"觉"},{t:"忌让误会在沉默里长大",w:"金",k:"觉"},
+  {t:"忌追没问过要不要的目标",w:"木",k:"觉"},{t:"忌用消费填心里的空",w:"金",k:"觉"},
+  {t:"忌照顾所有人漏了自己",w:"土",k:"觉"},{t:"忌只顾赶路忘了方向",w:"木",k:"觉"},
+  {t:"忌让一句评价住太久",w:"金",k:"觉"},{t:"忌替没发生的事担心",w:"水",k:"觉"},
+  {t:"忌用完美主义拖住自己",w:"金",k:"觉"},
+  {t:"忌让血糖坐过山车",w:"土",k:"觉"},{t:"忌睡眠欠债激素来讨",w:"水",k:"觉"},
+  {t:"忌长期高压不松绑",w:"木",k:"觉"},{t:"忌久坐不动让代谢停",w:"木",k:"觉"},
+  {t:"忌深夜进食扰乱节律",w:"水",k:"觉"},{t:"忌忽略皮肤反复信号",w:"金",k:"觉"},
+  {t:"忌让情绪长期紧绷",w:"木",k:"觉"},{t:"忌断断续续照顾自己",w:"土",k:"觉"},
+  {t:"忌高盐重口扰乱血压",w:"水",k:"觉"},
+  {t:"忌冰淇淋",w:"水",k:"食",s:"cool"},{t:"忌西瓜贪凉",w:"水",k:"食",s:"cool"},
+  {t:"忌桃子吃太多",w:"火",k:"食",s:"neutral"},{t:"忌大块红烧牛肉",w:"火",k:"食",s:"warm"},
+  {t:"忌冰镇饮料",w:"水",k:"食",s:"cool"},{t:"忌奶油蛋糕",w:"土",k:"食",s:"neutral"},
+  {t:"忌油炸炸鸡",w:"火",k:"食",s:"warm"},{t:"忌珍珠奶茶",w:"土",k:"食",s:"neutral"},
+  {t:"忌空腹吃芒果",w:"火",k:"食",s:"neutral"},{t:"忌深夜火锅",w:"火",k:"食",s:"warm"},
+  {t:"忌冰啤酒配烧烤",w:"水",k:"食",s:"cool"},{t:"忌甜腻糖水",w:"土",k:"食",s:"neutral"},
+  {t:"忌生冷刺身拼盘",w:"水",k:"食",s:"cool"},{t:"忌大份白米饭单吃",w:"土",k:"食",s:"neutral"},
+  /* 来自你菜单 cheating day 的提醒款——偶尔可、别天天 */
+  {t:"忌韩式炸鸡配啤酒",w:"火",k:"食",s:"warm"},{t:"忌豚骨拉面",w:"水",k:"食",s:"warm"},
+  {t:"忌玛格丽特披萨",w:"火",k:"食",s:"neutral"},{t:"忌西班牙海鲜饭",w:"土",k:"食",s:"neutral"},
+  {t:"忌日式炸猪排咖喱饭",w:"火",k:"食",s:"warm"},{t:"忌churros配巧克力",w:"土",k:"食",s:"warm"},
+  {t:"忌糖醋里脊",w:"火",k:"食",s:"neutral"},{t:"忌提拉米苏",w:"土",k:"食",s:"cool"},
+  {t:"忌葱油拌面",w:"金",k:"食",s:"neutral"},{t:"忌博洛尼亚肉酱宽面",w:"火",k:"食",s:"warm"},
+  {t:"忌章鱼烧",w:"火",k:"食",s:"warm"},{t:"忌鳗鱼盖饭",w:"火",k:"食",s:"warm"},
+  {t:"忌炸酱面",w:"金",k:"食",s:"neutral"},{t:"忌西西里炸饭团",w:"火",k:"食",s:"warm"}
+];
+
+let _A_offset=0,_A_salt=0;
+function targetDate(off){const d=new Date();d.setDate(d.getDate()+(off||0));return d;}
+function dayKey(d){return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rng(d,salt){return mulberry32(dayKey(d)*97+(salt||0)*7919);}
+function weightedPick(pool,n,scoreFn,r){const scored=pool.map(it=>({it,s:scoreFn(it)+r()*0.6}));scored.sort((a,b)=>b.s-a.s);return scored.slice(0,Math.max(n*3,9)).sort(()=>r()-0.5).slice(0,n).map(o=>o.it);}
+
+function computeDay(d,_salt){
+  const dayGZ=getGanZhiDay(d),monthZhi=getMonthZhi(d),yearGZ=getGanZhiYear(d.getFullYear()),jieqi=getJieQi(d);
+  const yGi=GAN.indexOf(yearGZ.gan);const monthOrder=["寅","卯","辰","巳","午","未","申","酉","戌","亥","子","丑"];
+  const monthGan=GAN[(((yGi%5)*2+2+monthOrder.indexOf(monthZhi))%10+10)%10];
+  const vec=energyVector(dayGZ.gan,dayGZ.zhi,monthZhi);
+  const rel=relations(dayGZ.zhi,monthZhi,yearGZ.zhi,dayGZ.gan,monthGan);
+  const tags=shenSha(dayGZ.gan,dayGZ.zhi,monthZhi,rel,vec);
+  const isChong=rel.冲.length>0;
+  const ling=vec.ling,xiang=vec.xiang,dWx=GAN_WX[dayGZ.gan];
+  const season=SEASON_INFO[ling];
+  const seasonCalm=(ling==="金"||ling==="水");
+  const wantWarm=(ling==="水"||ling==="土"),wantCool=(ling==="火");
+  const friendly=new Set([ling,xiang,SHENG[ling]]);
+  const hostile=new Set([KE[dWx],(isChong?ZHI_WX[LIUCHONG[dayGZ.zhi]]:null)].filter(Boolean));
+  const yiScore=it=>{let s=(friendly.has(it.w)?2:0)+(it.w===dWx?1:0)+(hostile.has(it.w)?-1.5:0);
+    if(isChong){if(it.k==="静")s+=2.5;if(it.k==="动")s-=1.2;}
+    if(seasonCalm){if(it.k==="静")s+=1;if(it.k==="动")s-=0.4;}else{if(it.k==="动")s+=0.8;}
+    if(it.k==="食"){if(wantWarm&&it.s==="warm")s+=1.2;if(wantCool&&it.s==="cool")s+=1.2;}return s;};
+  const jiScore=it=>{let s=(hostile.has(it.w)?2:0)+(it.w===KE[ling]?1:0)+(friendly.has(it.w)?-1:0);
+    if(it.k==="食"){if(wantWarm&&it.s==="cool")s+=1.5;if(wantCool&&it.s==="warm")s+=1.0;}return s;};
+  const r=rng(d,_salt);
+  let yi=weightedPick(YI.filter(x=>x.k!=="食"),3,yiScore,r);
+  let ji=weightedPick(JI.filter(x=>x.k!=="食"),3,jiScore,r);
+  let yiFood=weightedPick(YI.filter(x=>x.k==="食"),2,yiScore,r);
+  let jiFood=weightedPick(JI.filter(x=>x.k==="食"),2,jiScore,r);
+  return {d,dayGZ,yearGZ,jieqi,vec,rel,tags,isChong,yi,ji,yiFood,jiFood,ling,season,seasonCalm};
+}
+  return { computeDay, targetDate, dayKey, WX, GAN, ZHI, SHENG, KE, SEASON_INFO };
+})();
+
+/* ---- 公共工具 ---- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* ===== 方舟养生局 引擎(源自方舟脚本) ===== */
+
+/* ============================================================
+   方舟养生局 — Stage 1 (炼气期跑通 + 修行录)
+   ============================================================ */
+
+/* ---------- §4 职业 ---------- */
+const PROFS = {
+  archer:   {name:'精灵射手', tiers:['小精灵','林中弓手','精灵射手'], part:'推', motif:'arrow'},
+  viking:   {name:'灵魂维京人', tiers:['划桨手','海狼','灵魂维京人'], part:'拉', motif:'diag'},
+  siming:   {name:'少司命', tiers:['司命童子','执线者','少司命'], part:'推', motif:'line'},
+  sisyphus: {name:'西西弗斯', tiers:['推石者','举石达人','西西弗斯'], part:'推', motif:'rise'},
+  dwarf:    {name:'矮人', tiers:['锻炉学徒','山岭矮人','锻炉之王'], part:'腿臀', motif:'root'},
+  tuxing:   {name:'土行孙', tiers:['扎马童子','遁地客','土行孙'], part:'腿臀', motif:'anchor'},
+  hermes:   {name:'赫尔墨斯', tiers:['信步学徒','疾行者','赫尔墨斯'], part:'腿臀', motif:'wing'},
+  qitian:   {name:'齐天', tiers:['石猴','美猴王','齐天大圣'], part:'核心', motif:'concentric'},
+  valkyrie: {name:'瓦尔基里', tiers:['见习女武神','战马骑士','瓦尔基里'], part:'腿臀', motif:'arcs'},
+  beast:    {name:'驭兽线', tiers:['小兽医','驭兽师','杜立德医生'], part:'柔韧', motif:'orbit'},
+  zhuang:   {name:'庄周', tiers:['入静者','坐忘者','庄周'], part:'柔韧', motif:'curve'},
+  swan:     {name:'天鹅', tiers:['丑小鸭','灰姑娘','奥杰塔'], part:'拉', motif:'swan'},
+  leizhen:  {name:'雷震子', tiers:['引雷童子','御雷者','雷震子'], part:'爆发', motif:'bolt'},
+  xuxiake:  {name:'徐霞客', tiers:['行脚僧','云游者','徐霞客'], part:'爆发', motif:'path'},
+};
+const GROUPS = [
+  {label:'推 · 胸肩臂', keys:['archer','sisyphus','siming']},
+  {label:'拉 · 背与体态', keys:['viking','swan']},
+  {label:'腿臀 · 根基', keys:['dwarf','tuxing','hermes','valkyrie']},
+  {label:'柔韧调息', keys:['beast','zhuang']},
+  {label:'爆发耐力', keys:['leizhen','xuxiake']},
+];
+
+/* ---------- §3 动作库(全境界) ----------
+  gate: 'C'炼气起 | 'Z'筑基起 | 'J'金丹起 (该境及以上可抽)
+  metric: reps|time
+  t: {C:{sets,reps|sec}, Z:{...}, J:{...}}  缺档=该境用最近低档
+  theme: 推|拉|腿臀|瑜伽  (筑基三分化主题归类)
+  base 基础分; main 主职业; sub 副职业经验; alt 替代降阶
+*/
+const MOVES = [
+  // ===== 下肢动态 · 矮人 =====
+  {id:'assist_squat', name:'扶椅深蹲', part:'下肢', theme:'腿臀', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:8}}, rest:60, main:'dwarf', sub:[{p:'tuxing',xp:2}], base:8, alt:null},
+  {id:'goblet_squat', name:'高脚杯深蹲', part:'下肢', theme:'腿臀', gate:'Z', gear:'哑铃', metric:'reps', t:{Z:{sets:3,reps:10},J:{sets:4,reps:12}}, rest:75, main:'dwarf', sub:[{p:'qitian',xp:3},{p:'tuxing',xp:2}], base:10, alt:'assist_squat'},
+  {id:'rdl', name:'罗马尼亚硬拉', part:'下肢', theme:'腿臀', gate:'Z', gear:'哑铃', metric:'reps', t:{Z:{sets:3,reps:10},J:{sets:4,reps:10}}, rest:75, main:'dwarf', sub:[{p:'valkyrie',xp:3},{p:'viking',xp:2}], base:10, alt:'assist_squat'},
+  {id:'lunge', name:'箭步蹲', part:'下肢', theme:'腿臀', gate:'Z', gear:'徒手', metric:'reps', t:{Z:{sets:3,reps:8},J:{sets:3,reps:10}}, rest:60, main:'dwarf', sub:[{p:'valkyrie',xp:2},{p:'hermes',xp:2}], base:10, alt:'assist_squat'},
+  {id:'bulgarian', name:'保加利亚分腿蹲', part:'下肢', theme:'腿臀', gate:'J', gear:'哑铃', metric:'reps', t:{J:{sets:3,reps:8}}, rest:75, main:'dwarf', sub:[{p:'valkyrie',xp:3},{p:'hermes',xp:2}], base:10, alt:'lunge'},
+  // ===== 下肢静态 · 土行孙 =====
+  {id:'wall_sit', name:'靠墙静蹲', part:'下肢', theme:'腿臀', gate:'C', gear:'徒手', metric:'time', t:{C:{sets:2,sec:20},Z:{sets:3,sec:30},J:{sets:3,sec:45}}, rest:60, main:'tuxing', sub:[{p:'dwarf',xp:2}], base:6, alt:null},
+  {id:'one_leg_stand', name:'单腿站立', part:'下肢', theme:'腿臀', gate:'C', gear:'徒手', metric:'time', t:{C:{sets:2,sec:20},Z:{sets:2,sec:30}}, rest:30, main:'tuxing', sub:[{p:'hermes',xp:2}], base:6, alt:null},
+  {id:'chair_hold', name:'椅式保持', part:'下肢', theme:'腿臀', gate:'Z', gear:'徒手', metric:'time', t:{Z:{sets:3,sec:30},J:{sets:3,sec:45}}, rest:45, main:'tuxing', sub:[{p:'dwarf',xp:2}], base:6, alt:'wall_sit'},
+  // ===== 小腿 · 赫尔墨斯 =====
+  {id:'calf_raise', name:'双腿提踵', part:'下肢', theme:'腿臀', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:15},Z:{sets:3,reps:20}}, rest:30, main:'hermes', sub:[{p:'tuxing',xp:2}], base:6, alt:null},
+  {id:'single_calf', name:'单腿提踵', part:'下肢', theme:'腿臀', gate:'Z', gear:'徒手', metric:'reps', t:{Z:{sets:3,reps:12},J:{sets:3,reps:15}}, rest:45, main:'hermes', sub:[{p:'tuxing',xp:2}], base:6, alt:'calf_raise'},
+  // ===== 臀 · 瓦尔基里 =====
+  {id:'glute_bridge', name:'臀桥', part:'臀', theme:'腿臀', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:10},Z:{sets:3,reps:12}}, rest:45, main:'valkyrie', sub:[{p:'qitian',xp:2}], base:8, alt:null},
+  {id:'clam', name:'蚌式', part:'臀', theme:'腿臀', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:10},Z:{sets:3,reps:12}}, rest:30, main:'valkyrie', sub:[], base:6, alt:null},
+  {id:'band_abduct', name:'弹力带臀外展', part:'臀', theme:'腿臀', gate:'Z', gear:'弹力带', metric:'reps', t:{Z:{sets:3,reps:15},J:{sets:3,reps:20}}, rest:30, main:'valkyrie', sub:[], base:6, alt:'clam'},
+  {id:'single_bridge', name:'单腿臀桥', part:'臀', theme:'腿臀', gate:'Z', gear:'徒手', metric:'reps', t:{Z:{sets:3,reps:10},J:{sets:3,reps:12}}, rest:45, main:'valkyrie', sub:[{p:'qitian',xp:2},{p:'tuxing',xp:2}], base:8, alt:'glute_bridge'},
+  {id:'hip_thrust', name:'臀冲', part:'臀', theme:'腿臀', gate:'J', gear:'哑铃', metric:'reps', t:{J:{sets:3,reps:12}}, rest:75, main:'valkyrie', sub:[{p:'dwarf',xp:2}], base:10, alt:'glute_bridge'},
+  // ===== 推 · 精灵射手 / 西西弗斯 =====
+  {id:'wall_pushup', name:'靠墙俯卧撑', part:'上肢', theme:'推', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:10}}, rest:45, main:'archer', sub:[], base:6, alt:null},
+  {id:'knee_pushup', name:'跪姿俯卧撑', part:'上肢', theme:'推', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:6},Z:{sets:3,reps:8}}, rest:60, main:'archer', sub:[{p:'qitian',xp:2}], base:8, alt:'wall_pushup'},
+  {id:'pushup', name:'标准俯卧撑', part:'上肢', theme:'推', gate:'Z', gear:'徒手', metric:'reps', t:{Z:{sets:3,reps:8},J:{sets:4,reps:10}}, rest:60, main:'archer', sub:[{p:'qitian',xp:3},{p:'sisyphus',xp:2}], base:10, alt:'knee_pushup'},
+  {id:'band_press', name:'弹力带胸推', part:'上肢', theme:'推', gate:'Z', gear:'弹力带', metric:'reps', t:{Z:{sets:3,reps:12},J:{sets:4,reps:12}}, rest:60, main:'archer', sub:[{p:'sisyphus',xp:2}], base:8, alt:'knee_pushup'},
+  {id:'diamond_pushup', name:'钻石俯卧撑', part:'上肢', theme:'推', gate:'J', gear:'徒手', metric:'reps', t:{J:{sets:3,reps:8}}, rest:75, main:'archer', sub:[{p:'siming',xp:3}], base:10, alt:'pushup'},
+  {id:'band_ext_rot', name:'弹力带肩外旋', part:'上肢', theme:'推', gate:'C', gear:'弹力带', metric:'reps', t:{C:{sets:2,reps:12},Z:{sets:3,reps:12}}, rest:45, main:'sisyphus', sub:[{p:'archer',xp:2}], base:4, alt:null},
+  {id:'band_ohp', name:'弹力带过头推', part:'上肢', theme:'推', gate:'Z', gear:'弹力带', metric:'reps', t:{Z:{sets:3,reps:12},J:{sets:3,reps:15}}, rest:60, main:'sisyphus', sub:[{p:'archer',xp:2}], base:8, alt:'band_ext_rot'},
+  {id:'db_ohp', name:'哑铃肩上推举', part:'上肢', theme:'推', gate:'Z', gear:'哑铃', metric:'reps', t:{Z:{sets:3,reps:10},J:{sets:4,reps:10}}, rest:60, main:'sisyphus', sub:[{p:'siming',xp:2},{p:'qitian',xp:2}], base:10, alt:'band_ohp'},
+  {id:'arnold', name:'阿诺德推举', part:'上肢', theme:'推', gate:'J', gear:'哑铃', metric:'reps', t:{J:{sets:3,reps:10}}, rest:75, main:'sisyphus', sub:[{p:'siming',xp:2}], base:10, alt:'db_ohp'},
+  {id:'lateral_raise', name:'哑铃侧平举', part:'上肢', theme:'推', gate:'Z', gear:'哑铃', metric:'reps', t:{Z:{sets:3,reps:12},J:{sets:3,reps:15}}, rest:45, main:'sisyphus', sub:[], base:6, alt:'band_ohp'},
+  // ===== 手臂 · 少司命 =====
+  {id:'band_curl', name:'弹力带二头弯举', part:'上肢', theme:'拉', gate:'C', gear:'弹力带', metric:'reps', t:{C:{sets:2,reps:12},Z:{sets:3,reps:12}}, rest:45, main:'siming', sub:[{p:'viking',xp:2}], base:6, alt:null},
+  {id:'db_curl', name:'哑铃弯举', part:'上肢', theme:'拉', gate:'Z', gear:'哑铃', metric:'reps', t:{Z:{sets:3,reps:12},J:{sets:3,reps:12}}, rest:45, main:'siming', sub:[], base:6, alt:'band_curl'},
+  {id:'tricep_dip', name:'椅上三头屈伸', part:'上肢', theme:'推', gate:'Z', gear:'徒手', metric:'reps', t:{Z:{sets:3,reps:10},J:{sets:3,reps:12}}, rest:45, main:'siming', sub:[{p:'archer',xp:2}], base:6, alt:'band_curl'},
+  {id:'farmer', name:'农夫行走', part:'上肢', theme:'拉', gate:'J', gear:'哑铃', metric:'time', t:{J:{sets:3,sec:30}}, rest:60, main:'siming', sub:[{p:'qitian',xp:3},{p:'tuxing',xp:2}], base:8, alt:'db_curl'},
+  // ===== 拉/背 · 灵魂维京人 =====
+  {id:'band_row', name:'坐姿弹力带划船', part:'上肢', theme:'拉', gate:'C', gear:'弹力带', metric:'reps', t:{C:{sets:2,reps:12},Z:{sets:3,reps:12}}, rest:45, main:'viking', sub:[{p:'siming',xp:2}], base:8, alt:null},
+  {id:'band_pulldown', name:'弹力带高位下拉', part:'上肢', theme:'拉', gate:'Z', gear:'弹力带', metric:'reps', t:{Z:{sets:3,reps:12},J:{sets:3,reps:15}}, rest:60, main:'viking', sub:[{p:'siming',xp:2}], base:8, alt:'band_row'},
+  {id:'db_row', name:'哑铃单臂划船', part:'上肢', theme:'拉', gate:'Z', gear:'哑铃', metric:'reps', t:{Z:{sets:3,reps:10},J:{sets:4,reps:10}}, rest:60, main:'viking', sub:[{p:'siming',xp:2},{p:'qitian',xp:2}], base:10, alt:'band_row'},
+  {id:'bent_row', name:'俯身哑铃划船', part:'上肢', theme:'拉', gate:'J', gear:'哑铃', metric:'reps', t:{J:{sets:4,reps:10}}, rest:75, main:'viking', sub:[{p:'siming',xp:3},{p:'tuxing',xp:2}], base:10, alt:'db_row'},
+  // ===== 体态 · 天鹅 =====
+  {id:'chin_tuck', name:'收下巴', part:'上肢', theme:'拉', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:8},Z:{sets:3,reps:10}}, rest:30, main:'swan', sub:[{p:'zhuang',xp:2}], base:4, alt:null},
+  {id:'ytw', name:'YTW字母举', part:'上肢', theme:'拉', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:6},Z:{sets:3,reps:8}}, rest:45, main:'swan', sub:[{p:'viking',xp:2}], base:6, alt:null},
+  {id:'wall_angel', name:'靠墙天使', part:'上肢', theme:'拉', gate:'Z', gear:'徒手', metric:'reps', t:{Z:{sets:3,reps:10},J:{sets:3,reps:12}}, rest:45, main:'swan', sub:[{p:'sisyphus',xp:2}], base:6, alt:'ytw'},
+  // ===== 核心 · 齐天 =====
+  {id:'plank', name:'平板支撑', part:'核心', theme:'瑜伽', gate:'C', gear:'徒手', metric:'time', t:{C:{sets:2,sec:20},Z:{sets:3,sec:30},J:{sets:3,sec:45}}, rest:45, main:'qitian', sub:[{p:'sisyphus',xp:2}], base:6, alt:null},
+  {id:'deadbug', name:'死虫式', part:'核心', theme:'瑜伽', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:8},Z:{sets:3,reps:8}}, rest:30, main:'qitian', sub:[], base:6, alt:null},
+  {id:'side_plank', name:'侧平板', part:'核心', theme:'瑜伽', gate:'Z', gear:'徒手', metric:'time', t:{Z:{sets:2,sec:20},J:{sets:2,sec:30}}, rest:45, main:'qitian', sub:[{p:'valkyrie',xp:2}], base:6, alt:'plank'},
+  {id:'bear', name:'熊爬', part:'核心', theme:'瑜伽', gate:'J', gear:'徒手', metric:'time', t:{J:{sets:3,sec:30}}, rest:60, main:'qitian', sub:[{p:'sisyphus',xp:2},{p:'archer',xp:2}], base:9, alt:'plank'},
+  // ===== 背核心 · 维京 =====
+  {id:'birddog', name:'鸟狗式', part:'核心', theme:'瑜伽', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:2,reps:6},Z:{sets:3,reps:8}}, rest:45, main:'viking', sub:[{p:'qitian',xp:3}], base:6, alt:null},
+  // ===== 瑜伽体式 · 驭兽线 =====
+  {id:'cat_cow', name:'猫牛式', part:'瑜伽', theme:'瑜伽', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:1,reps:8},Z:{sets:1,reps:10}}, rest:0, main:'beast', sub:[{p:'zhuang',xp:2}], base:6, alt:null},
+  {id:'down_dog', name:'下犬式', part:'瑜伽', theme:'瑜伽', gate:'C', gear:'徒手', metric:'time', t:{C:{sets:1,sec:30},Z:{sets:1,sec:40}}, rest:30, main:'beast', sub:[{p:'viking',xp:2},{p:'zhuang',xp:2}], base:6, alt:null},
+  {id:'cobra', name:'眼镜蛇式', part:'瑜伽', theme:'瑜伽', gate:'C', gear:'徒手', metric:'time', t:{C:{sets:1,sec:20},Z:{sets:1,sec:30}}, rest:30, main:'beast', sub:[{p:'swan',xp:3}], base:6, alt:null},
+  {id:'warrior2', name:'战士二式', part:'瑜伽', theme:'瑜伽', gate:'Z', gear:'徒手', metric:'time', t:{Z:{sets:1,sec:30},J:{sets:1,sec:45}}, rest:30, main:'beast', sub:[{p:'dwarf',xp:3},{p:'tuxing',xp:2}], base:6, alt:null},
+  {id:'triangle', name:'三角式', part:'瑜伽', theme:'瑜伽', gate:'Z', gear:'徒手', metric:'time', t:{Z:{sets:1,sec:30}}, rest:30, main:'beast', sub:[{p:'zhuang',xp:2},{p:'tuxing',xp:2}], base:6, alt:null},
+  {id:'tree', name:'树式', part:'瑜伽', theme:'瑜伽', gate:'Z', gear:'徒手', metric:'time', t:{Z:{sets:1,sec:30}}, rest:30, main:'beast', sub:[{p:'tuxing',xp:3}], base:6, alt:null},
+  {id:'pigeon', name:'鸽子式', part:'瑜伽', theme:'瑜伽', gate:'Z', gear:'徒手', metric:'time', t:{Z:{sets:1,sec:30}}, rest:30, main:'beast', sub:[{p:'zhuang',xp:3}], base:6, alt:null},
+  {id:'camel', name:'骆驼式', part:'瑜伽', theme:'瑜伽', gate:'J', gear:'徒手', metric:'time', t:{J:{sets:1,sec:20}}, rest:30, main:'beast', sub:[{p:'swan',xp:3}], base:9, alt:'cobra'},
+  // ===== 柔韧/呼吸 · 庄周 =====
+  {id:'breath', name:'腹式呼吸', part:'瑜伽', theme:'瑜伽', gate:'C', gear:'徒手', metric:'time', t:{C:{sets:1,sec:60},Z:{sets:1,sec:90}}, rest:0, main:'zhuang', sub:[], base:4, alt:null},
+  {id:'twist', name:'仰卧脊柱扭转', part:'瑜伽', theme:'瑜伽', gate:'C', gear:'徒手', metric:'time', t:{C:{sets:1,sec:30}}, rest:0, main:'zhuang', sub:[{p:'qitian',xp:2}], base:4, alt:null},
+  {id:'fold', name:'坐姿前屈', part:'瑜伽', theme:'瑜伽', gate:'Z', gear:'徒手', metric:'time', t:{Z:{sets:1,sec:30},J:{sets:1,sec:45}}, rest:0, main:'zhuang', sub:[], base:4, alt:null},
+  {id:'neck_roll', name:'颈肩松动', part:'瑜伽', theme:'瑜伽', gate:'C', gear:'徒手', metric:'reps', t:{C:{sets:1,reps:8}}, rest:0, main:'zhuang', sub:[{p:'swan',xp:3}], base:4, alt:null},
+  // ===== 爆发 · 雷震子(金丹) =====
+  {id:'squat_jump', name:'深蹲跳', part:'下肢', theme:'腿臀', gate:'J', gear:'徒手', metric:'reps', t:{J:{sets:3,reps:8}}, rest:60, main:'leizhen', sub:[{p:'dwarf',xp:3},{p:'hermes',xp:2}], base:9, alt:'assist_squat'},
+  {id:'high_knee', name:'高抬腿', part:'核心', theme:'瑜伽', gate:'J', gear:'徒手', metric:'time', t:{J:{sets:3,sec:20}}, rest:45, main:'leizhen', sub:[{p:'hermes',xp:3}], base:9, alt:null},
+  {id:'mountain', name:'登山者', part:'核心', theme:'瑜伽', gate:'J', gear:'徒手', metric:'time', t:{J:{sets:3,sec:20}}, rest:45, main:'leizhen', sub:[{p:'qitian',xp:3}], base:9, alt:null},
+  // ===== 心肺支线 · 徐霞客 =====
+  {id:'brisk_walk', name:'快走', part:'心肺', theme:'瑜伽', gate:'C', gear:'徒手', metric:'time', t:{C:{sets:1,sec:600},Z:{sets:1,sec:900}}, rest:0, main:'xuxiake', sub:[], base:6, alt:null, side:true},
+];
+const MOVE_BY_ID = Object.fromEntries(MOVES.map(m=>[m.id,m]));
+function tierKey(){ return S.realm==='炼气'?'C':S.realm==='筑基'?'Z':'J'; }
+function moveTier(m){ const k=tierKey(); let t=m.t[k] || m.t.J || m.t.Z || m.t.C; t=Object.assign({},t); if(S.today&&S.today.deload){ t.sets=Math.max(1,t.sets-1);} return t; }
+function moveUnlocked(m){ const order={'C':0,'Z':1,'J':2}; return order[m.gate] <= order[tierKey()]; }
+
+/* ---------- §3 天时 buff ---------- */
+const BUFFS = [
+  {id:'wood', name:'木气升发 · 下肢得分 ×1.5', part:'下肢', mult:1.5, glyph:'木', col:'#5a7a4a', short:'下肢 ×1.5'},
+  {id:'fire', name:'火气当令 · 同修易成', part:null, mult:1.0, glyph:'火', col:'#c8503a', short:'同修易成'},
+  {id:'earth',name:'土气固本 · 保底分翻倍', part:null, mult:1.0, glyph:'土', col:'#b08a4a', short:'保底翻倍'},
+  {id:'metal',name:'金气肃降 · 上肢同修加成', part:'上肢', mult:1.2, glyph:'金', col:'#c5a35a', short:'上肢同修+'},
+  {id:'water',name:'水气下行 · 多修更划算', part:null, mult:1.0, glyph:'水', col:'#5a7184', short:'多修更划算'},
+];
+
+
+/* ============================================================
+   §桥接 今日宜忌 → 方舟养生局
+   今日令五行(ling) 决定当日天时 buff 与"今日宜练X"headline。
+   ============================================================ */
+const TRAIN_HEADLINES={
+  "木":["今日木气升发 · 宜练腿,顺势生发最省力","木日生发 · 宜深蹲,下盘沉一沉","木气当令 · 宜动下肢,蹲下去站起来","木主生长 · 宜练腿臀,气血往下淌","木日舒展 · 宜箭步向前,一步步往上走","木主筋骨 · 宜扎马步,木主筋,松一松","木气盎然 · 宜单腿站稳,劲往腿上送","木日宜起势 · 宜提踵踮起,腿稳人就稳","木主向上 · 宜静蹲,把劲从地里长出来","今日木气顺达 · 宜动蹲,顺势生发最省力","木气助生长 · 宜唤醒臀腿,下盘沉一沉","木日宜扎根 · 宜拉开髋,蹲下去站起来","今日宜借木气 · 宜沉下盘,气血往下淌","木气升腾 · 宜走两步,一步步往上走","木日如春枝 · 宜起势练腿,木主筋,松一松","木气方盛 · 宜练下盘,劲往腿上送","木日宜伸展 · 宜深蹲拉髋,腿稳人就稳","今日木运得时 · 宜踮起小腿,把劲从地里长出来","今日木气升发 · 宜深蹲,先扎根再生发","木日生发 · 宜动下肢,给代谢添把柴","木气当令 · 宜练腿臀,趁势别让腿闲着","木主生长 · 宜箭步向前,从脚底唤醒全身","木日舒展 · 宜扎马步,今天的蹲不费劲","木主筋骨 · 宜单腿站稳,把髋打开舒展","木气盎然 · 宜提踵踮起,顺木之性别硬撑","木日宜起势 · 宜静蹲,根基稳则全身活","木主向上 · 宜动蹲,像春枝一样往上拔","今日木气顺达 · 宜唤醒臀腿,先扎根再生发","木气助生长 · 宜拉开髋,给代谢添把柴","木日宜扎根 · 宜沉下盘,趁势别让腿闲着","今日宜借木气 · 宜走两步,从脚底唤醒全身","木气升腾 · 宜起势练腿,今天的蹲不费劲","木日如春枝 · 宜练下盘,把髋打开舒展","木气方盛 · 宜深蹲拉髋,顺木之性别硬撑","木日宜伸展 · 宜踮起小腿,根基稳则全身活","今日木运得时 · 宜练腿,像春枝一样往上拔","今日木气升发 · 宜动下肢,气血往下淌","木日生发 · 宜练腿臀,一步步往上走","木气当令 · 宜箭步向前,木主筋,松一松","木主生长 · 宜扎马步,劲往腿上送","木日舒展 · 宜单腿站稳,腿稳人就稳","木主筋骨 · 宜提踵踮起,把劲从地里长出来","木气盎然 · 宜静蹲,顺势生发最省力","木日宜起势 · 宜动蹲,下盘沉一沉","木主向上 · 宜唤醒臀腿,蹲下去站起来","今日木气顺达 · 宜拉开髋,气血往下淌","木气助生长 · 宜沉下盘,一步步往上走","木日宜扎根 · 宜走两步,木主筋,松一松","今日宜借木气 · 宜起势练腿,劲往腿上送","木气升腾 · 宜练下盘,腿稳人就稳","木日如春枝 · 宜深蹲拉髋,把劲从地里长出来","木气方盛 · 宜踮起小腿,顺势生发最省力","木日宜伸展 · 宜练腿,下盘沉一沉","今日木运得时 · 宜深蹲,蹲下去站起来","今日木气升发 · 宜练腿臀,从脚底唤醒全身","木日生发 · 宜箭步向前,今天的蹲不费劲","木气当令 · 宜扎马步,把髋打开舒展","木主生长 · 宜单腿站稳,顺木之性别硬撑","木日舒展 · 宜提踵踮起,根基稳则全身活","木主筋骨 · 宜静蹲,像春枝一样往上拔","木气盎然 · 宜动蹲,先扎根再生发","木日宜起势 · 宜唤醒臀腿,给代谢添把柴","木主向上 · 宜拉开髋,趁势别让腿闲着","今日木气顺达 · 宜沉下盘,从脚底唤醒全身","木气助生长 · 宜走两步,今天的蹲不费劲","木日宜扎根 · 宜起势练腿,把髋打开舒展","今日宜借木气 · 宜练下盘,顺木之性别硬撑","木气升腾 · 宜深蹲拉髋,根基稳则全身活","木日如春枝 · 宜踮起小腿,像春枝一样往上拔","木气方盛 · 宜练腿,先扎根再生发","木日宜伸展 · 宜深蹲,给代谢添把柴","今日木运得时 · 宜动下肢,趁势别让腿闲着"],
+  "火":["今日火气当令 · 宜爆发,提提心率","火日绽放 · 宜练核心,中段要发力","火当令 · 宜快走,把火点透","火主活力 · 宜高抬腿,一跃把劲放出来","火日宜燃 · 宜深蹲跳,心跳是今天的鼓点","火主绽放 · 宜登山者,让身体热透","火气升 · 宜平板,短而猛地冲一冲","火日宜冲刺 · 宜冲一组,起来动别久坐","火主上炎 · 宜提心率,让心跳起来","今日火气助燃 · 宜收腹发力,提提心率","火气旺 · 宜短促冲刺,中段要发力","火日宜燃透 · 宜燃脂,把火点透","今日宜点火 · 宜热身透,一跃把劲放出来","火气炎上 · 宜动起来,心跳是今天的鼓点","火日如焰 · 宜练心肺,让身体热透","火运得时 · 宜跳起来,短而猛地冲一冲","火日宜提速 · 宜快一拍,起来动别久坐","今日火势正盛 · 宜微汗即收,让心跳起来","今日火气当令 · 宜练核心,微微出汗最好","火日绽放 · 宜快走,核心今天更稳","火当令 · 宜高抬腿,快走半小时","火主活力 · 宜深蹲跳,把肚子练紧","火日宜燃 · 宜登山者,把精神点亮","火主绽放 · 宜平板,疏散心火","火气升 · 宜冲一组,顺火之性短而精","火日宜冲刺 · 宜提心率,把中段烧热","火主上炎 · 宜收腹发力,趁势冲一组","今日火气助燃 · 宜短促冲刺,微微出汗最好","火气旺 · 宜燃脂,核心今天更稳","火日宜燃透 · 宜热身透,快走半小时","今日宜点火 · 宜动起来,把肚子练紧","火气炎上 · 宜练心肺,把精神点亮","火日如焰 · 宜跳起来,疏散心火","火运得时 · 宜快一拍,顺火之性短而精","火日宜提速 · 宜微汗即收,把中段烧热","今日火势正盛 · 宜爆发,趁势冲一组","今日火气当令 · 宜快走,一跃把劲放出来","火日绽放 · 宜高抬腿,心跳是今天的鼓点","火当令 · 宜深蹲跳,让身体热透","火主活力 · 宜登山者,短而猛地冲一冲","火日宜燃 · 宜平板,起来动别久坐","火主绽放 · 宜冲一组,让心跳起来","火气升 · 宜提心率,提提心率","火日宜冲刺 · 宜收腹发力,中段要发力","火主上炎 · 宜短促冲刺,把火点透","今日火气助燃 · 宜燃脂,一跃把劲放出来","火气旺 · 宜热身透,心跳是今天的鼓点","火日宜燃透 · 宜动起来,让身体热透","今日宜点火 · 宜练心肺,短而猛地冲一冲","火气炎上 · 宜跳起来,起来动别久坐","火日如焰 · 宜快一拍,让心跳起来","火运得时 · 宜微汗即收,提提心率","火日宜提速 · 宜爆发,中段要发力","今日火势正盛 · 宜练核心,把火点透","今日火气当令 · 宜高抬腿,把肚子练紧","火日绽放 · 宜深蹲跳,把精神点亮","火当令 · 宜登山者,疏散心火","火主活力 · 宜平板,顺火之性短而精","火日宜燃 · 宜冲一组,把中段烧热","火主绽放 · 宜提心率,趁势冲一组","火气升 · 宜收腹发力,微微出汗最好","火日宜冲刺 · 宜短促冲刺,核心今天更稳","火主上炎 · 宜燃脂,快走半小时","今日火气助燃 · 宜热身透,把肚子练紧","火气旺 · 宜动起来,把精神点亮","火日宜燃透 · 宜练心肺,疏散心火","今日宜点火 · 宜跳起来,顺火之性短而精","火气炎上 · 宜快一拍,把中段烧热","火日如焰 · 宜微汗即收,趁势冲一组","火运得时 · 宜爆发,微微出汗最好","火日宜提速 · 宜练核心,核心今天更稳","今日火势正盛 · 宜快走,快走半小时"],
+  "土":["今日土气固本 · 宜练核心,稳中求进","土日运化 · 宜稳根基,把每一组做到位","土当令 · 宜平板,不急不躁","土主承载 · 宜死虫式,把根基垫厚","土日宜沉稳 · 宜鸟狗式,把侧链也稳起来","土主运化 · 宜臀桥,把动作吃透","土气足 · 宜侧平板,基础动作多练","土日宜厚养 · 宜熊爬慢行,把中焦练实","土主中正 · 宜慢而稳,把中轴稳住","今日土气厚实 · 宜打基础,稳中求进","土气固 · 宜固本,把每一组做到位","土日宜筑基 · 宜练中段,不急不躁","今日宜稳根基 · 宜节奏放慢,把根基垫厚","土气厚载 · 宜稳扎稳打,把侧链也稳起来","土日如大地 · 宜筑基,把动作吃透","土运得时 · 宜稳住中轴,基础动作多练","土日宜稳练 · 宜慢做到位,把中焦练实","今日土德正旺 · 宜前后链一起练,把中轴稳住","今日土气固本 · 宜稳根基,稳扎稳打","土日运化 · 宜平板,核心格外稳","土当令 · 宜死虫式,稳比快重要","土主承载 · 宜鸟狗式,练得踏实","土日宜沉稳 · 宜臀桥,稳如大地","土主运化 · 宜侧平板,慢里藏真功夫","土气足 · 宜熊爬慢行,厚积才能薄发","土日宜厚养 · 宜慢而稳,练得扎实些","土主中正 · 宜打基础,今天练得住","今日土气厚实 · 宜固本,稳扎稳打","土气固 · 宜练中段,核心格外稳","土日宜筑基 · 宜节奏放慢,稳比快重要","今日宜稳根基 · 宜稳扎稳打,练得踏实","土气厚载 · 宜筑基,稳如大地","土日如大地 · 宜稳住中轴,慢里藏真功夫","土运得时 · 宜慢做到位,厚积才能薄发","土日宜稳练 · 宜前后链一起练,练得扎实些","今日土德正旺 · 宜练核心,今天练得住","今日土气固本 · 宜平板,把根基垫厚","土日运化 · 宜死虫式,把侧链也稳起来","土当令 · 宜鸟狗式,把动作吃透","土主承载 · 宜臀桥,基础动作多练","土日宜沉稳 · 宜侧平板,把中焦练实","土主运化 · 宜熊爬慢行,把中轴稳住","土气足 · 宜慢而稳,稳中求进","土日宜厚养 · 宜打基础,把每一组做到位","土主中正 · 宜固本,不急不躁","今日土气厚实 · 宜练中段,把根基垫厚","土气固 · 宜节奏放慢,把侧链也稳起来","土日宜筑基 · 宜稳扎稳打,把动作吃透","今日宜稳根基 · 宜筑基,基础动作多练","土气厚载 · 宜稳住中轴,把中焦练实","土日如大地 · 宜慢做到位,把中轴稳住","土运得时 · 宜前后链一起练,稳中求进","土日宜稳练 · 宜练核心,把每一组做到位","今日土德正旺 · 宜稳根基,不急不躁","今日土气固本 · 宜死虫式,练得踏实","土日运化 · 宜鸟狗式,稳如大地","土当令 · 宜臀桥,慢里藏真功夫","土主承载 · 宜侧平板,厚积才能薄发","土日宜沉稳 · 宜熊爬慢行,练得扎实些","土主运化 · 宜慢而稳,今天练得住","土气足 · 宜打基础,稳扎稳打","土日宜厚养 · 宜固本,核心格外稳","土主中正 · 宜练中段,稳比快重要","今日土气厚实 · 宜节奏放慢,练得踏实","土气固 · 宜稳扎稳打,稳如大地","土日宜筑基 · 宜筑基,慢里藏真功夫","今日宜稳根基 · 宜稳住中轴,厚积才能薄发","土气厚载 · 宜慢做到位,练得扎实些","土日如大地 · 宜前后链一起练,今天练得住","土运得时 · 宜练核心,稳扎稳打","土日宜稳练 · 宜稳根基,核心格外稳","今日土德正旺 · 宜平板,稳比快重要"],
+  "金":["今日金气肃降 · 宜练上肢,练上半身","金日收敛 · 宜练胸背,一组组练精致","金当令 · 宜俯卧撑,把肩胛收拢","金主收 · 宜划船,收紧不松垮","金日宜利落 · 宜练上身,雕出肩线","金主肃降 · 宜雕琢肩臂,肩沉下来","金气利 · 宜练背,线条利落起来","金日宜精修 · 宜弹力带胸推,体态今天更正","金主端正 · 宜推拉,把线条雕一雕","今日金气利落 · 宜高位下拉,练上半身","金气降 · 宜侧平举,一组组练精致","金日宜收束 · 宜YTW找体态,把肩胛收拢","今日宜雕线条 · 宜靠墙天使,收紧不松垮","金气清肃 · 宜收下巴,雕出肩线","金日如刃 · 宜练肩背,肩沉下来","金运得时 · 宜推举,线条利落起来","金日宜挺拔 · 宜收紧肩胛,体态今天更正","今日金气方锐 · 宜雕琢线条,把线条雕一雕","今日金气肃降 · 宜练胸背,把体态拉直","金日收敛 · 宜俯卧撑,推举今天稳","金当令 · 宜划船,把背阔唤醒","金主收 · 宜练上身,把推拉做干净","金日宜利落 · 宜雕琢肩臂,拉直最要紧","金主肃降 · 宜练背,把含胸打开","金气利 · 宜弹力带胸推,利落不拖泥带水","金日宜精修 · 宜推拉,上身收紧些","金主端正 · 宜高位下拉,推拉都顺手","今日金气利落 · 宜侧平举,把体态拉直","金气降 · 宜YTW找体态,推举今天稳","金日宜收束 · 宜靠墙天使,把背阔唤醒","今日宜雕线条 · 宜收下巴,把推拉做干净","金气清肃 · 宜练肩背,拉直最要紧","金日如刃 · 宜推举,把含胸打开","金运得时 · 宜收紧肩胛,利落不拖泥带水","金日宜挺拔 · 宜雕琢线条,上身收紧些","今日金气方锐 · 宜练上肢,推拉都顺手","今日金气肃降 · 宜俯卧撑,收紧不松垮","金日收敛 · 宜划船,雕出肩线","金当令 · 宜练上身,肩沉下来","金主收 · 宜雕琢肩臂,线条利落起来","金日宜利落 · 宜练背,体态今天更正","金主肃降 · 宜弹力带胸推,把线条雕一雕","金气利 · 宜推拉,练上半身","金日宜精修 · 宜高位下拉,一组组练精致","金主端正 · 宜侧平举,把肩胛收拢","今日金气利落 · 宜YTW找体态,收紧不松垮","金气降 · 宜靠墙天使,雕出肩线","金日宜收束 · 宜收下巴,肩沉下来","今日宜雕线条 · 宜练肩背,线条利落起来","金气清肃 · 宜推举,体态今天更正","金日如刃 · 宜收紧肩胛,把线条雕一雕","金运得时 · 宜雕琢线条,练上半身","金日宜挺拔 · 宜练上肢,一组组练精致","今日金气方锐 · 宜练胸背,把肩胛收拢","今日金气肃降 · 宜划船,把推拉做干净","金日收敛 · 宜练上身,拉直最要紧","金当令 · 宜雕琢肩臂,把含胸打开","金主收 · 宜练背,利落不拖泥带水","金日宜利落 · 宜弹力带胸推,上身收紧些","金主肃降 · 宜推拉,推拉都顺手","金气利 · 宜高位下拉,把体态拉直","金日宜精修 · 宜侧平举,推举今天稳","金主端正 · 宜YTW找体态,把背阔唤醒","今日金气利落 · 宜靠墙天使,把推拉做干净","金气降 · 宜收下巴,拉直最要紧","金日宜收束 · 宜练肩背,把含胸打开","今日宜雕线条 · 宜推举,利落不拖泥带水","金气清肃 · 宜收紧肩胛,上身收紧些","金日如刃 · 宜雕琢线条,推拉都顺手","金运得时 · 宜练上肢,把体态拉直","金日宜挺拔 · 宜练胸背,推举今天稳","今日金气方锐 · 宜俯卧撑,把背阔唤醒"],
+  "水":["今日水气下行 · 宜柔韧调息,慢慢沉下来","水日封藏 · 宜拉伸,把气往下沉","水当令 · 宜瑜伽恢复,顺一顺脊柱","水主润 · 宜腹式呼吸,把背后松透","水日宜静养 · 宜猫牛式,把腿后侧拉长","水主流动 · 宜下犬式,养气安神","水气沉 · 宜脊柱扭转,松开比练硬更要紧","水日宜安神 · 宜坐姿前屈,把一天的紧解开","水主封藏 · 宜颈肩松动,把身体放松","今日水气柔和 · 宜鸽子式开髋,慢慢沉下来","水气润 · 宜放松,把气往下沉","水日宜养藏 · 宜松筋,顺一顺脊柱","今日宜慢下来 · 宜调息恢复,把背后松透","水气濡润 · 宜养恢复,把腿后侧拉长","水日如静潭 · 宜舒展,养气安神","水运得时 · 宜温和拉伸,松开比练硬更要紧","水日宜舒缓 · 宜慢慢沉,把一天的紧解开","今日水德正润 · 宜收功安神,把身体放松","今日水气下行 · 宜拉伸,让僵的地方松开","水日封藏 · 宜瑜伽恢复,呼吸更深长","水当令 · 宜腹式呼吸,慢比快更养人","水主润 · 宜猫牛式,把肩颈的结化开","水日宜静养 · 宜下犬式,别和身体较劲","水主流动 · 宜脊柱扭转,给身体留余地","水气沉 · 宜坐姿前屈,温和为上","水日宜安神 · 宜颈肩松动,筋骨松一松","水主封藏 · 宜鸽子式开髋,适合主动放松","今日水气柔和 · 宜放松,让僵的地方松开","水气润 · 宜松筋,呼吸更深长","水日宜养藏 · 宜调息恢复,慢比快更养人","今日宜慢下来 · 宜养恢复,把肩颈的结化开","水气濡润 · 宜舒展,别和身体较劲","水日如静潭 · 宜温和拉伸,给身体留余地","水运得时 · 宜慢慢沉,温和为上","水日宜舒缓 · 宜收功安神,筋骨松一松","今日水德正润 · 宜柔韧调息,适合主动放松","今日水气下行 · 宜瑜伽恢复,把背后松透","水日封藏 · 宜腹式呼吸,把腿后侧拉长","水当令 · 宜猫牛式,养气安神","水主润 · 宜下犬式,松开比练硬更要紧","水日宜静养 · 宜脊柱扭转,把一天的紧解开","水主流动 · 宜坐姿前屈,把身体放松","水气沉 · 宜颈肩松动,慢慢沉下来","水日宜安神 · 宜鸽子式开髋,把气往下沉","水主封藏 · 宜放松,顺一顺脊柱","今日水气柔和 · 宜松筋,把背后松透","水气润 · 宜调息恢复,把腿后侧拉长","水日宜养藏 · 宜养恢复,养气安神","今日宜慢下来 · 宜舒展,松开比练硬更要紧","水气濡润 · 宜温和拉伸,把一天的紧解开","水日如静潭 · 宜慢慢沉,把身体放松","水运得时 · 宜收功安神,慢慢沉下来","水日宜舒缓 · 宜柔韧调息,把气往下沉","今日水德正润 · 宜拉伸,顺一顺脊柱","今日水气下行 · 宜腹式呼吸,把肩颈的结化开","水日封藏 · 宜猫牛式,别和身体较劲","水当令 · 宜下犬式,给身体留余地","水主润 · 宜脊柱扭转,温和为上","水日宜静养 · 宜坐姿前屈,筋骨松一松","水主流动 · 宜颈肩松动,适合主动放松","水气沉 · 宜鸽子式开髋,让僵的地方松开","水日宜安神 · 宜放松,呼吸更深长","水主封藏 · 宜松筋,慢比快更养人","今日水气柔和 · 宜调息恢复,把肩颈的结化开","水气润 · 宜养恢复,别和身体较劲","水日宜养藏 · 宜舒展,给身体留余地","今日宜慢下来 · 宜温和拉伸,温和为上","水气濡润 · 宜慢慢沉,筋骨松一松","水日如静潭 · 宜收功安神,适合主动放松","水运得时 · 宜柔韧调息,让僵的地方松开","水日宜舒缓 · 宜拉伸,呼吸更深长","今日水德正润 · 宜瑜伽恢复,慢比快更养人"],
+};
+// 令五行 → 方舟身体主题(训练侧重) & 对应 buff
+const LING_TO_BUFF = { '木':'wood', '火':'fire', '土':'earth', '金':'metal', '水':'water' };
+const LING_TO_THEME = {   // 用于和方舟三分化主题/部位呼应的说明
+  '木':{part:'下肢',  label:'腿臀 · 生发扎根'},
+  '火':{part:'爆发',  label:'核心爆发 · 点火提速'},
+  '土':{part:'核心',  label:'核心根基 · 运化固本'},
+  '金':{part:'上肢',  label:'胸肩背 · 收敛雕琢'},
+  '水':{part:'柔韧',  label:'柔韧恢复 · 封藏调息'},
+};
+// 当日「最旺五行」= 能量向量里最高的那一项(与界面能量条一致)。
+// 平局时按固定优先级 木>火>土>金>水 决定,保证同一天结果稳定。
+const WX_TIE_ORDER = { '木':0, '火':1, '土':2, '金':3, '水':4 };
+function dominantWX(date){
+  try{
+    const e = Almanac.computeDay(date||new Date()).vec.e;
+    let best=null, bestV=-Infinity;
+    for(const wx of ['木','火','土','金','水']){
+      const v=e[wx]||0;
+      if(v>bestV || (v===bestV && WX_TIE_ORDER[wx]<WX_TIE_ORDER[best])){ bestV=v; best=wx; }
+    }
+    return best||'土';
+  }catch(err){ return '土'; }
+}
+function todayLing(){
+  // 名称沿用,语义已改为"当日最旺五行",供 buff 与 headline 共用
+  return dominantWX(new Date());
+}
+function buffFromLing(){
+  const ling = todayLing();
+  return LING_TO_BUFF[ling] || 'earth';
+}
+// —— headline 计数:每个五行各自一个使用序号,持久化在存档;index = 序号 % 池长 ——
+function ensureHeadlineState(){
+  if(!S.hlCounter) S.hlCounter = {'木':0,'火':0,'土':0,'金':0,'水':0};
+  if(!S.hlByDay)   S.hlByDay   = {};   // dateKey -> {ling, idx} 固定当天展示,避免刷新跳字
+}
+function headlineForToday(advance){
+  ensureHeadlineState();
+  const ling = todayLing();
+  const key  = dayKey();              // 方舟自带的 dayKey(YYYY-MM-DD)
+  const pool = TRAIN_HEADLINES[ling] || TRAIN_HEADLINES['土'];
+  let rec = S.hlByDay[key];
+  if(!rec || rec.ling!==ling){
+    // 今天首次:取该元素当前计数位,并把计数 +1(走向下一条)
+    const idx = S.hlCounter[ling] % pool.length;
+    rec = { ling, idx };
+    S.hlByDay[key] = rec;
+    S.hlCounter[ling] = (S.hlCounter[ling]+1) % pool.length;
+    // 清理过老的 hlByDay(只留最近~140条)
+    const keys=Object.keys(S.hlByDay); if(keys.length>140){ keys.sort(); keys.slice(0,keys.length-140).forEach(k=>delete S.hlByDay[k]); }
+    save();
+  }
+  if(advance){
+    // 用户点"换一句":前进到下一条,且更新今天的展示
+    const idx = S.hlCounter[ling] % pool.length;
+    rec = { ling, idx };
+    S.hlByDay[key] = rec;
+    S.hlCounter[ling] = (S.hlCounter[ling]+1) % pool.length;
+    save();
+  }
+  return { ling, text: pool[rec.idx], theme: LING_TO_THEME[ling] };
+}
+// 宜忌视图里渲染 headline(在 render() 中被调用)
+function renderTrainHeadline(ling){
+  const host = document.getElementById('trainHeadline');
+  if(!host) return;
+  const h = headlineForToday(false);
+  const col = WX_COLOR_BRIDGE[h.ling] || '#c5a35a';
+  host.innerHTML =
+    '<div class="th-tag">今日修行 · 方舟养生局</div>'
+    + '<div class="th-line">'+h.text+'</div>'
+    + '<div class="th-foot"><span class="th-el" style="color:'+col+'">'+h.ling+'</span>'
+    + '<span class="th-theme">'+h.theme.label+'</span>'
+    + '<button class="th-go" id="thGo">进方舟修行 →</button></div>';
+  const go=document.getElementById('thGo'); if(go) go.onclick=(e)=>{ e.stopPropagation(); switchView('ark'); };
+}
+const WX_COLOR_BRIDGE={木:"#5b7a52",火:"#b85c4a",土:"#b89a5a",金:"#8a8f96",水:"#5878a0"};
+
+/* ---------- §12 几何意象(每职业母题,按段位繁简) ---------- */
+// returns inner SVG for a 360x360 comp; tierIdx 0..2 -> more elements as tier rises
+function buildComp(motif, tierIdx){
+  const C='180', Y='186';
+  const ring = `<g class="ring-rot"><circle class="k-line" cx="${C}" cy="${Y}" r="118" stroke-width="1" opacity=".45"/><circle class="k-fill fill-gold d5" cx="${C}" cy="68" r="6"/></g>`;
+  const diag = `<g class="k-line" stroke-width=".8" opacity=".4"><line x1="20" y1="300" x2="300" y2="40"/><line x1="60" y1="30" x2="330" y2="320"/></g>`;
+  let body='';
+  switch(motif){
+    case 'root': case 'anchor':
+      body = `<circle class="k-fill fill-dai-d d1" cx="${C}" cy="${Y}" r="92"/><circle class="k-line" cx="${C}" cy="${Y}" r="92" stroke-width="1.4"/>
+        <circle class="k-fill fill-dai d2" cx="${C}" cy="${Y}" r="50"/><circle class="k-line" cx="${C}" cy="${Y}" r="50" stroke-width="1"/>
+        <circle class="k-fill fill-cinn d4" cx="${C}" cy="${Y}" r="12"/>
+        <polygon class="k-fill fill-cinn-s d3 float-a" points="180,118 230,206 150,200"/><polygon class="k-line float-a" points="180,118 230,206 150,200" stroke-width="1.1"/>`;
+      if(tierIdx>0) body+=`<polygon class="k-fill fill-gold d4 float-b" points="92,150 120,210 78,208"/>`;
+      break;
+    case 'concentric': case 'arcs':
+      body = `<circle class="k-fill fill-dai-d d1" cx="${C}" cy="${Y}" r="98"/><circle class="k-line" cx="${C}" cy="${Y}" r="98" stroke-width="1.2"/>
+        <circle class="k-fill fill-dai d2" cx="${C}" cy="${Y}" r="68"/><circle class="k-line" cx="${C}" cy="${Y}" r="68" stroke-width="1"/>
+        <circle class="k-fill fill-cinn-s d3" cx="${C}" cy="${Y}" r="40"/><circle class="k-line" cx="${C}" cy="${Y}" r="40" stroke-width="1"/>
+        <circle class="k-fill fill-cinn d4" cx="${C}" cy="${Y}" r="14"/>`;
+      break;
+    case 'diag': case 'wing':
+      body = `<polygon class="k-fill fill-dai d1 float-a" points="180,186 70,110 80,250"/><polygon class="k-line float-a" points="180,186 70,110 80,250" stroke-width="1.1"/>
+        <polygon class="k-fill fill-cinn-s d2 float-b" points="180,186 290,110 280,250"/><polygon class="k-line float-b" points="180,186 290,110 280,250" stroke-width="1.1"/>
+        <circle class="k-fill fill-gold d3" cx="${C}" cy="${Y}" r="20"/><circle class="k-line" cx="${C}" cy="${Y}" r="20" stroke-width="1"/>`;
+      if(tierIdx>0) body+=`<circle class="k-fill fill-paper d6 float-b" cx="180" cy="86" r="11"/>`;
+      break;
+    case 'rise':
+      body = `<g class="float-a"><polygon class="k-fill fill-cinn-s d2" points="150,250 210,250 200,180 160,180"/><polygon class="k-line" points="150,250 210,250 200,180 160,180" stroke-width="1.1"/></g>
+        <g class="float-b"><polygon class="k-fill fill-dai d1" points="158,170 202,170 196,110 164,110"/><polygon class="k-line" points="158,170 202,170 196,110 164,110" stroke-width="1.1"/></g>
+        <circle class="k-fill fill-gold d4" cx="${C}" cy="120" r="10"/>`;
+      break;
+    case 'swan': case 'curve':
+      body = `<path class="k-fill fill-dai d1 float-a" d="M120 250 Q150 120 240 110 Q190 160 200 250 Z"/><path class="k-line float-a" d="M120 250 Q150 120 240 110 Q190 160 200 250" stroke-width="1.2"/>
+        <circle class="k-fill fill-cinn d4" cx="235" cy="112" r="9"/>
+        <circle class="k-fill fill-gold d3" cx="150" cy="210" r="14"/>`;
+      break;
+    case 'bolt':
+      body = `<polygon class="k-fill fill-cinn d1 float-a" points="190,90 150,200 185,200 160,290 240,170 200,170 230,90"/><polygon class="k-line float-a" points="190,90 150,200 185,200 160,290 240,170 200,170 230,90" stroke-width="1.1"/>`;
+      break;
+    case 'orbit':
+      body = `<circle class="k-line" cx="${C}" cy="${Y}" r="80" stroke-width="1" opacity=".6"/>
+        <circle class="k-fill fill-dai d1" cx="${C}" cy="${Y}" r="30"/><circle class="k-line" cx="${C}" cy="${Y}" r="30" stroke-width="1"/>
+        <circle class="k-fill fill-cinn d3 float-a" cx="260" cy="186" r="11"/><circle class="k-fill fill-gold d4 float-b" cx="120" cy="130" r="8"/>`;
+      break;
+    case 'arrow':
+      body = `<g class="float-a"><line class="k-line" x1="100" y1="250" x2="250" y2="110" stroke-width="2"/><polygon class="k-fill fill-cinn d2" points="250,110 232,118 242,128"/></g>
+        <circle class="k-fill fill-dai d1" cx="${C}" cy="${Y}" r="46"/><circle class="k-line" cx="${C}" cy="${Y}" r="46" stroke-width="1"/>
+        <circle class="k-fill fill-gold d4" cx="${C}" cy="${Y}" r="12"/>`;
+      break;
+    case 'line': default:
+      body = `<circle class="k-fill fill-dai d1" cx="${C}" cy="${Y}" r="60"/><circle class="k-line" cx="${C}" cy="${Y}" r="60" stroke-width="1.2"/>
+        <line class="k-line d2" x1="100" y1="186" x2="260" y2="186" stroke-width="2"/>
+        <circle class="k-fill fill-cinn d3" cx="${C}" cy="${Y}" r="13"/>
+        <circle class="k-fill fill-gold d4 float-a" cx="250" cy="120" r="9"/>`;
+  }
+  return diag + ring + body;
+}
+
+/* ---------- §0 存档 ---------- */
+const SK='ark_save_v1';
+function freshProfs(){ const o={}; for(const k in PROFS) o[k]={tierIdx:0,level:1,xp:0,learned:[]}; return o; }
+
+/* ============================================================
+   存储层抽象 Store —— 现在=localStorage,未来可无痛接云端。
+   业务代码只调 Store.read()/Store.write(),不直接碰 localStorage。
+   ============================================================ */
+const Store = {
+  read(){ try{ return localStorage.getItem(SK); }catch(e){ return null; } },
+  write(str){ try{ localStorage.setItem(SK, str); }catch(e){} },
+};
+
+/* ============================================================
+   云同步骨架 CloudSync —— 预留扩展点,当前禁用,对单人零影响。
+   后续做双人(道侣/双修)时:
+     1) 注册 Supabase,建一张表 saves(user_id text primary key, data jsonb, updated_at timestamptz)
+        和一张 partners(user_id text, partner_id text)
+     2) 把下面 CLOUD_CONFIG 填上 url/key,enabled 改 true
+     3) 取消 syncUp/syncDown/fetchPartner 内的 TODO 实现
+   现在全是空操作:不联网、不报错、单人版完全照常。
+   ============================================================ */
+const CLOUD_CONFIG = { enabled:false, url:'', key:'' };
+const CloudSync = {
+  ready(){ return CLOUD_CONFIG.enabled && CLOUD_CONFIG.url && CLOUD_CONFIG.key; },
+  // 本地 → 云(每次 save 后可调,节流)
+  async syncUp(){
+    if(!this.ready()) return;
+    // TODO(双人): await fetch(CLOUD_CONFIG.url+'/rest/v1/saves', {method:'POST', headers:{...}, body: JSON.stringify({user_id:S.userId, data:S})})
+  },
+  // 云 → 本地(启动时可调,做跨设备/换机恢复)
+  async syncDown(){
+    if(!this.ready()) return null;
+    // TODO(双人): const r = await fetch(...); return await r.json();
+    return null;
+  },
+  // 读道侣的存档快照(用于督促/双修)
+  async fetchPartner(partnerId){
+    if(!this.ready() || !partnerId) return null;
+    // TODO(双人): const r = await fetch(CLOUD_CONFIG.url+'/rest/v1/saves?user_id=eq.'+partnerId, {...}); return (await r.json())[0]?.data || null;
+    return null;
+  },
+};
+function uid(){ return 'u_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
+
+function load(){
+  try{ const r=Store.read(); if(r){ const o=JSON.parse(r);
+    o.splitDayCount=o.splitDayCount||0;
+    if(!o.userId) o.userId=uid();        // 云端身份(本地生成,双人时用)
+    if(o.partnerId===undefined) o.partnerId=null;  // 道侣(双人时填)
+    return o; } }catch(e){}
+  return { realm:'炼气', realmLayer:1, realmXP:0, dao:0, coin:0, streak:0, splitDayCount:0,
+    professions:freshProfs(), today:null, history:[], titles:[],
+    userId:uid(), partnerId:null };
+}
+function save(){
+  Store.write(JSON.stringify(S));
+  if(CloudSync.ready()) CloudSync.syncUp();   // 启用云端后自动上行;现在空操作
+}
+let S = load();
+
+/* ---------- date / seed ---------- */
+function dayKey(d=new Date()){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619);} return (h>>>0); }
+function seededPick(arr, seed){ return arr[seed % arr.length]; }
+
+/* ---------- §2 牌局生成 ---------- */
+const REALM_COEF={'炼气':1.0,'筑基':1.1,'金丹':1.3};
+const DECK_SIZE={'炼气':3,'筑基':4,'金丹':5};
+const FLOOR={'炼气':1,'筑基':2,'金丹':2};
+// 三分化四日循环主题
+const SPLIT_DAYS=[
+  {theme:'推', label:'推 · 胸肩臂', parts:['上肢']},
+  {theme:'拉', label:'拉 · 背与体态', parts:['上肢']},
+  {theme:'腿臀', label:'腿臀 · 根基', parts:['下肢','臀']},
+  {theme:'瑜伽', label:'瑜伽恢复 · 主动恢复', parts:['瑜伽','核心']},
+];
+function pickFrom(pool, seed, n){
+  // deterministic distinct pick
+  const a=pool.slice(); const out=[];
+  let s=seed>>>0;
+  while(out.length<n && a.length){
+    s=(Math.imul(s,1103515245)+12345)>>>0;
+    const i=s % a.length; out.push(a.splice(i,1)[0]);
+  }
+  return out;
+}
+function genDeck(){
+  const key=dayKey(); const seed=hashStr(key+S.realm);
+  const buff=buffFromLing();   // ← 由今日宜忌的令五行驱动,不再随机
+  let deck=[];
+  const avail=MOVES.filter(m=>moveUnlocked(m) && !m.side);
+  if(S.realm==='炼气'){
+    // 混合: 下肢1 + 上肢1 + 核心1
+    const leg=avail.filter(m=>m.part==='下肢'||m.part==='臀');
+    const arm=avail.filter(m=>m.part==='上肢');
+    const core=avail.filter(m=>m.part==='核心'||m.part==='瑜伽');
+    deck=[ pickFrom(leg,seed+1,1)[0], pickFrom(arm,seed+7,1)[0], pickFrom(core,seed+13,1)[0] ].filter(Boolean).map(m=>m.id);
+  } else {
+    // 三分化: 按 history 计数决定今天是四日循环的哪一天
+    const cyc=(S.splitDayCount||0)%4;
+    const day=SPLIT_DAYS[cyc];
+    const pool=avail.filter(m=> day.theme==='瑜伽' ? (m.theme==='瑜伽') : (m.theme===day.theme));
+    const n=DECK_SIZE[S.realm];
+    let picked=pickFrom(pool, seed+cyc*3, n);
+    if(picked.length<n){ // backfill from any unlocked
+      const extra=pickFrom(avail.filter(m=>!picked.includes(m)), seed+99, n-picked.length);
+      picked=picked.concat(extra);
+    }
+    deck=picked.map(m=>m.id);
+    // 腿臀日确保含一个臀(PCOS)
+    if(day.theme==='腿臀' && !picked.some(m=>m.part==='臀')){
+      const g=pickFrom(avail.filter(m=>m.part==='臀'),seed+5,1)[0];
+      if(g){ deck[deck.length-1]=g.id; }
+    }
+  }
+  return {dateKey:key, buff:buff, deck, doneIdx:[], scores:[], skipUsed:false, splitTheme:(S.realm==='炼气'?null:SPLIT_DAYS[(S.splitDayCount||0)%4].label)};
+}
+function ensureToday(){
+  const key=dayKey();
+  if(!S.today || S.today.dateKey!==key){
+    if(S.today){
+      const full=S.today.doneIdx.length>=S.today.deck.length;
+      const reachedFloor=S.today.doneIdx.length>=FLOOR[S.realm];
+      S.history.push({dateKey:S.today.dateKey, score:S.today.totalScore||0, realm:S.realm, fullClear:full, reachedFloor});
+      if(S.history.length>120) S.history=S.history.slice(-120);
+      // 三分化推进循环日(仅当达保底,算作有效一日)
+      if(S.realm!=='炼气' && reachedFloor) S.splitDayCount=(S.splitDayCount||0)+1;
+      // streak gap reset: if yesterday didn't reach floor AND day gap>1 -> reset handled at settle
+      if(!reachedFloor) S.streak=0;
+    }
+    S.today=genDeck();
+    save();
+  } else {
+    // 当日已有牌局:若未经祈福改动,且 buff 缺失或与今日令五行不符,则同步,不动进度
+    if(!S.today.prayUsed){
+      const want=buffFromLing();
+      if(!S.today.buff || S.today.buff!==want){ S.today.buff=want; save(); }
+    }
+  }
+}
+ensureToday();
+
+/* ---------- buff lookup ---------- */
+function curBuff(){ return BUFFS.find(b=>b.id===S.today.buff)||BUFFS[0]; }
+
+/* ---------- §11 每日道心(当天变量) ---------- */
+function daoHeart(){
+  const recent=S.history.slice(-7).filter(h=>h.reachedFloor).length + (S.today.doneIdx.length>=FLOOR[S.realm]?1:0);
+  if(recent>=5) return {id:'wu', name:'悟道', desc:'近日精勤 · 今日宜悟道精进', mult:1.15};
+  if(recent<=1) return {id:'yang', name:'温养', desc:'久疏修行 · 今日宜温养固本', mult:0.9};
+  return {id:'ping', name:'平和', desc:'道心平和 · 如常修习', mult:1.0};
+}
+
+/* ---------- §9 节气限定 ---------- */
+const JIEQI=['立春','雨水','惊蛰','春分','清明','谷雨','立夏','小满','芒种','夏至','小暑','大暑','立秋','处暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至','小寒','大寒'];
+function curJieqi(){
+  const d=new Date(); const start=new Date(d.getFullYear(),0,1);
+  const dayOfYear=Math.floor((d-start)/86400000);
+  const idx=Math.round(dayOfYear/15.21);
+  const jqDay=Math.round(idx*15.21);
+  if(Math.abs(dayOfYear-jqDay)===0 && idx<24) return {idx, name:JIEQI[idx%24]};
+  return null;
+}
+function jieqiSkin(){ return curJieqi()!==null; }
+
+/* ---------- §10 周决赛 ---------- */
+function weekInfo(){
+  const now=new Date(); const dow=(now.getDay()+6)%7;
+  const monday=new Date(now); monday.setDate(now.getDate()-dow); monday.setHours(0,0,0,0);
+  const mk=dayKey(monday);
+  const weekScores=S.history.filter(h=>h.dateKey>=mk).map(h=>h.score);
+  const cur=weekScores.reduce((a,b)=>a+b,0) + (S.today.totalScore||0);
+  const avg = S.history.length? Math.round(S.history.reduce((a,h)=>a+h.score,0)/S.history.length) : 30;
+  const goal=Math.max(80, avg*4);
+  return {cur, goal, dow, claimed:S.weekClaimed===mk, mk};
+}
+function claimWeek(){
+  const w=weekInfo();
+  if(w.cur>=w.goal && !w.claimed){
+    S.coin+=20; S.weekClaimed=w.mk;
+    addTitle('week_'+w.mk, '周课圆满', '一周累计修为达标');
+    save(); return true;
+  }
+  return false;
+}
+
+/* ---------- §7 祈福:三签择一 · 每日限1次 ---------- */
+function prayDrawn(){ return S.today && S.today.prayUsed; }
+function prayCost(){ return 10; }
+// 抽三个不同天时签(确定性按当日+币数,避免反复点刷新)
+function drawThreeSigns(){
+  const pool=BUFFS.slice();
+  const seed=hashStr(S.today.dateKey+'pray');
+  const a=pool.slice(); const out=[]; let s=seed>>>0;
+  while(out.length<3 && a.length){
+    s=(Math.imul(s,1103515245)+12345)>>>0;
+    out.push(a.splice(s%a.length,1)[0]);
+  }
+  return out;
+}
+// 选定一签
+function prayChoose(buffId){
+  if(prayDrawn()) return false;
+  if(S.coin<prayCost()) return false;
+  S.coin-=prayCost();
+  S.today.buff=buffId;
+  S.today.prayUsed=true;
+  save(); return true;
+}
+
+/* ---------- 偷懒券(合法、当日照算、连续不断、仍要动) ---------- */
+// 省力符:花15币,今日减负——目标组数-1(最低1组)+ 标记轻量日(不触发圆满,得分×0.7)
+const DELOAD_COST=15, EXTRA_SKIP_COST=12;
+function buyDeload(){
+  if(S.today.deload) return {ok:false,msg:'今日已用省力符'};
+  if(S.today.doneIdx.length>0) return {ok:false,msg:'已开始修行,无法再减负'};
+  if(S.coin<DELOAD_COST) return {ok:false,msg:'方舟币不足(需'+DELOAD_COST+')'};
+  S.coin-=DELOAD_COST; S.today.deload=true; save();
+  return {ok:true,msg:'省力符已用 · 今日轻量,组数减一'};
+}
+// 额外跳过:花12币买1次额外跳过(免费1次之外),每日限1次,且不能跳光(至少留1式真做)
+function buyExtraSkip(){
+  if(S.today.extraSkipBought) return {ok:false,msg:'今日已买过额外免修'};
+  if(S.coin<EXTRA_SKIP_COST) return {ok:false,msg:'方舟币不足(需'+EXTRA_SKIP_COST+')'};
+  S.coin-=EXTRA_SKIP_COST; S.today.extraSkipBought=true; S.today.extraSkipLeft=1; save();
+  return {ok:true,msg:'额外免修+1 · 可再跳一式'};
+}
+// 当前是否还能跳过(免费1 + 已购)
+function skipAvailable(){
+  const free = S.today.skipUsed?0:1;
+  const bought = S.today.extraSkipLeft||0;
+  // 不能跳光:已完成的 + 将跳的 不能等于全部(至少留1真做)
+  const realDone = S.today.doneIdx.filter(i=>!(S.today.skippedIdx||[]).includes(i)).length;
+  return (free+bought)>0;
+}
+
+/* ---------- §5 计分(单式) ---------- */
+function scoreMove(move){
+  const coef=REALM_COEF[S.realm];
+  const buff=curBuff();
+  let mult=1.0;
+  if(buff.part && buff.part===move.part) mult=buff.mult;
+  const heart=daoHeart().mult;
+  const doneMoves=S.today.doneIdx.map(i=>MOVE_BY_ID[S.today.deck[i]]);
+  const samePro=doneMoves.filter(m=>m.main===move.main).length + 1;
+  let grp=1.0; if(samePro>=3) grp=1.6; else if(samePro>=2) grp=1.3;
+  const raw=Math.round(move.base*coef*mult*grp*heart*(S.today.deload?0.7:1.0));
+  return raw;
+}
+
+/* ---------- 完成一式 ---------- */
+function completeCurrentMove(){
+  const idx=S.today.doneIdx.length;
+  if(idx>=S.today.deck.length) return;
+  const move=MOVE_BY_ID[S.today.deck[idx]];
+  const sc=scoreMove(move);
+  S.today.doneIdx.push(idx);
+  S.today.scores.push(sc);
+  // outputs
+  S.coin+=Math.max(1,Math.round(sc/10));
+  S.dao+=Math.max(1,Math.round(sc/8));
+  S.realmXP+=10;
+  // profession xp
+  const p=S.professions[move.main]; p.xp+=10;
+  if(!p.learned.includes(move.id)) p.learned.push(move.id);
+  (move.sub||[]).forEach(s=>{ S.professions[s.p].xp+=s.xp; });
+  checkProfLevels();
+  checkRealm();
+  save();
+}
+
+/* ---------- 升级判定 ---------- */
+const LVL_STEP=[15,30,50]; // 学徒/进阶/大师 每级所需
+// 大师段标志动作:进阶→大师须已练过其一
+const MASTER_SIG={
+  archer:['diamond_pushup'], viking:['bent_row'], siming:['farmer'], sisyphus:['arnold'],
+  dwarf:['bulgarian'], tuxing:['chair_hold'], hermes:['single_calf'], qitian:['bear'],
+  valkyrie:['hip_thrust'], beast:['camel'], zhuang:['fold'], swan:['wall_angel'],
+  leizhen:['squat_jump'], xuxiake:['brisk_walk'],
+};
+function checkProfLevels(){
+  for(const k in S.professions){
+    const p=S.professions[k]; let step=LVL_STEP[p.tierIdx];
+    while(p.xp>=step && p.level<9){ p.xp-=step; p.level++; }
+    if(p.level>=9 && p.xp>=step && p.tierIdx<2){
+      // 掌握度门槛
+      let ok;
+      if(p.tierIdx===0) ok = p.learned.length>=2;
+      else ok = p.learned.length>=4 && (MASTER_SIG[k]||[]).some(id=>p.learned.includes(id));
+      if(ok){ p.tierIdx++; p.level=1; p.xp=0;
+        addTitle('rank_'+k+'_'+p.tierIdx, PROFS[k].tiers[p.tierIdx], '晋升 '+PROFS[k].name+' · '+PROFS[k].tiers[p.tierIdx]);
+      } else { p.xp=step; } // 卡在满级,待掌握门槛
+    }
+  }
+}
+function checkRealm(){
+  const need=90; // 本层修为满
+  while(S.realmXP>=need && S.realmLayer<9){ S.realmXP-=need; S.realmLayer++; }
+  // 突破判定:9层满修为 + 门槛
+  if(S.realmLayer>=9 && S.realmXP>=need){
+    const order=['炼气','筑基','金丹'];
+    const ci=order.indexOf(S.realm);
+    if(ci<order.length-1){
+      const need_count = ci===0?8:12;
+      const count = S.history.filter(h=>h.realm===S.realm && h.reachedFloor).length + 1;
+      if(count>=need_count){ S.pendingBreakthrough=order[ci+1]; }
+    }
+  }
+}
+// 执行突破(由 UI 渡劫后调用)
+function doBreakthrough(){
+  const order=['炼气','筑基','金丹'];
+  const next=S.pendingBreakthrough; if(!next) return;
+  S.realm=next; S.realmLayer=1; S.realmXP=0; S.pendingBreakthrough=null;
+  addTitle('realm_'+next, next+'境', '突破至 '+next+' 境');
+  save();
+}
+
+/* ---------- 道号 ---------- */
+function addTitle(id,name,condition){
+  if(S.titles.some(t=>t.id===id)) return;
+  S.titles.push({id,name,gotAt:dayKey(),condition});
+}
+
+/* ---------- 日结算 ---------- */
+function settleDay(){
+  const sum=S.today.scores.reduce((a,b)=>a+b,0);
+  const full=S.today.doneIdx.length>=S.today.deck.length;
+  const total=Math.round(sum*((full && !S.today.deload)?1.5:1.0));
+  S.today.totalScore=total;
+  if(!S.today.streakCounted){ S.streak+=1; S.today.streakCounted=true;
+    if(S.streak===7) addTitle('streak7','七日精进','连续修行满七日');
+    if(S.streak===30) addTitle('streak30','三十而立','连续修行满三十日');
+  }
+  // 节气限定:今天是节气日且完成保底 → 限定称号 + 额外道行
+  const jq=curJieqi();
+  if(jq && S.today.doneIdx.length>=FLOOR[S.realm]){
+    S.jieqiClaimed=S.jieqiClaimed||[];
+    const jqId='jieqi_'+new Date().getFullYear()+'_'+jq.idx;
+    if(!S.jieqiClaimed.includes(jqId)){
+      S.jieqiClaimed.push(jqId); S.dao+=15;
+      addTitle(jqId, jq.name+'·云游', '于'+jq.name+'节气当日修行');
+    }
+  }
+  // 周决赛自动达标
+  claimWeek();
+  save();
+  return {total, full};
+}
+
+/* ============================================================
+   UI 控制
+   ============================================================ */
+const scene=document.getElementById('scene');
+const comp=document.getElementById('comp');
+const app=document.querySelector('.app');
+let sailing=false, curIdx=0, timer=null, secLeft=0, curSet=0, totalSets=0, phase='idle';
+
+function specText(m){
+  const t=moveTier(m);
+  if(m.metric==='time') return `${t.sets}组 × ${t.sec}秒` + (m.rest?` · 组间${m.rest}秒`:'');
+  return `${t.sets}组 × ${t.reps}次` + (m.rest?` · 组间${m.rest}秒`:'');
+}
+function partHint(m){ return m.part; }
+
+function renderRoamHead(){
+  const idx=S.today.doneIdx.length;
+  if(idx>=S.today.deck.length){ showDayDone(); return; }
+  const m=MOVE_BY_ID[S.today.deck[idx]];
+  const themeLabel = S.today.splitTheme ? (' · '+S.today.splitTheme) : '';
+  document.getElementById('eyebrow').textContent='今日云游 · 第'+['一','二','三','四','五'][idx]+'式'+themeLabel;
+  document.getElementById('moveName').textContent=m.name;
+  document.getElementById('moveSpec').textContent=specText(m);
+  // next hint (blurred = part only)
+  const nx=idx+1;
+  const nh=document.getElementById('nextHint');
+  if(nx<S.today.deck.length){ const nm=MOVE_BY_ID[S.today.deck[nx]]; nh.innerHTML='<span class="nh">下一式</span> · '+nm.part+' · 待揭晓'; }
+  else nh.innerHTML='<span class="nh">末式</span> · 修毕即圆满';
+  // comp by current move's main profession + tier
+  const prof=PROFS[m.main]; const tierIdx=S.professions[m.main].tierIdx;
+  comp.innerHTML=buildComp(prof.motif, tierIdx);
+  // reset timer display
+  document.getElementById('timeT').textContent='--:--';
+  document.getElementById('setT').textContent='';
+  if(document.getElementById('deloadChip')) renderLazyRow();
+}
+
+function renderTop(){
+  document.getElementById('realmName').textContent=S.realm+' · '+['零','一','二','三','四','五','六','七','八','九'][S.realmLayer]+'层';
+  const need=90; const pct=Math.round(S.realmXP/need*100);
+  document.getElementById('realmPct').textContent=pct+'%';
+  const circ=75.4; document.getElementById('orbFill').style.strokeDashoffset=circ-(circ*pct/100);
+  document.getElementById('streakN').textContent=S.streak;
+  document.getElementById('coinN').textContent='◇ '+S.coin+' 币';
+  // 祈福按钮可用态
+  const pb=document.getElementById('prayBtn');
+  if(pb){ const ok=S.coin>=10 && !prayDrawn() && S.today.doneIdx.length===0; pb.style.opacity=ok?'1':'.4'; }
+  const jq=curJieqi();
+  document.getElementById('buffName').textContent=(jq?('【'+jq.name+'限定】 '):'')+curBuff().name;
+  document.getElementById('daoHeartName').textContent=daoHeart().name;
+  // 节气皮肤:给场景一点节气色调(极简,仅描边微调)
+  if(jq){ document.querySelector('.app').classList.add('jieqi'); } else { document.querySelector('.app').classList.remove('jieqi'); }
+}
+
+/* timer */
+function fmt(s){ const m=Math.floor(s/60); return (m>0? m+':'+String(s%60).padStart(2,'0') : String(s).padStart(2,'0')); }
+function beep(f=720,d=.15){ try{ const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)()); const o=c.createOscillator(),g=c.createGain(); o.frequency.value=f; g.gain.value=.15; o.connect(g); g.connect(c.destination); o.start(); g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d); o.stop(c.currentTime+d);}catch(e){} }
+
+function startRoam(){
+  const idx=S.today.doneIdx.length;
+  const m=MOVE_BY_ID[S.today.deck[idx]];
+  sailing=true; app.classList.add('sailing');
+  document.getElementById('lazyRow').style.display='none';
+  document.getElementById('roamBtn').style.display='none';
+  document.getElementById('doneBtn').style.display='block';
+  document.getElementById('subHint').textContent='已启程 · 色彩奏响,几何律动';
+  document.getElementById('tapHint').style.opacity='0';
+  // time-arc animate full sweep over a notional set duration (visual)
+  const tt=moveTier(m);
+  totalSets=tt.sets; curSet=1;
+  if(m.metric==='time'){ runTimedSet(m, tt.sec); }
+  else { // reps: show a guide count-up, manual complete via 翻页
+    document.getElementById('timeT').textContent=tt.reps+' 次';
+    document.getElementById('setT').textContent='第 '+curSet+'/'+totalSets+' 组 · 完成后翻页';
+    animateArc(1);
+  }
+}
+function animateArc(frac){ const C=742; document.getElementById('timeArc').style.transition='stroke-dashoffset 1.2s ease'; document.getElementById('timeArc').style.strokeDashoffset=C*(1-frac); }
+function runTimedSet(m, sec){
+  secLeft=sec; curSet=curSet||1;
+  document.getElementById('nextSetBtn').style.display='none';
+  document.getElementById('doneBtn').style.display='block';
+  document.getElementById('setT').textContent='第 '+curSet+'/'+totalSets+' 组 · 保持';
+  document.getElementById('timeT').textContent=fmt(secLeft);
+  const C=742;
+  clearInterval(timer);
+  const total=sec;
+  timer=setInterval(()=>{
+    secLeft--;
+    document.getElementById('timeT').textContent=fmt(Math.max(secLeft,0));
+    document.getElementById('timeArc').style.transition='stroke-dashoffset 1s linear';
+    document.getElementById('timeArc').style.strokeDashoffset=C*(1-(total-secLeft)/total);
+    if(secLeft<=3&&secLeft>0) beep(700,.1);
+    if(secLeft<=0){ clearInterval(timer); beep(880,.3);
+      if(curSet<totalSets){ autoRest(m, sec); }  // 自动进入组间休息
+      else { document.getElementById('setT').textContent='本式完成 · 可翻页'; }
+    }
+  },1000);
+}
+// 组间休息自动倒计时,结束后停住等待"开始下一组"
+function autoRest(m, sec){
+  let r=m.rest||45;
+  document.getElementById('setT').textContent='组间休息 '+r+'秒 · 歇口气';
+  document.getElementById('timeT').textContent=fmt(r);
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    r--;
+    document.getElementById('timeT').textContent=fmt(Math.max(r,0));
+    if(r<=0){
+      clearInterval(timer); beep(660,.2);
+      waitNextSet(m, sec);   // 停住,等按钮
+    }
+  },1000);
+}
+// 等待用户主动开始下一组
+function waitNextSet(m, sec){
+  document.getElementById('setT').textContent='第 '+curSet+'/'+totalSets+' 组完成 · 准备好开始第 '+(curSet+1)+' 组';
+  document.getElementById('timeT').textContent='就 绪';
+  document.getElementById('doneBtn').style.display='none';
+  const nb=document.getElementById('nextSetBtn');
+  nb.style.display='block';
+  nb.textContent='开始第 '+(curSet+1)+' 组';
+  nb._pending=()=>{ curSet++; runTimedSet(m, sec); };
+}
+document.getElementById('nextSetBtn').addEventListener('click', ()=>{
+  const fn=document.getElementById('nextSetBtn')._pending;
+  document.getElementById('nextSetBtn').style.display='none';
+  if(fn) fn();
+});
+
+/* 翻页 + 完成此式 */
+function flipToNext(){
+  clearInterval(timer);
+  document.getElementById('nextSetBtn').style.display='none';
+  completeCurrentMove();           // score + persist
+  const idx=S.today.doneIdx.length;
+  if(idx>=S.today.deck.length){
+    // settle day
+    scene.classList.add('split-out');
+    setTimeout(()=>{ showDayDone(); }, 430);
+    return;
+  }
+  // split scene, swap comp + text at midpoint
+  scene.classList.add('split-out');
+  setTimeout(()=>{
+    sailing=false; app.classList.remove('sailing');
+    document.getElementById('lazyRow').style.display='flex';
+    renderRoamHead(); renderTop();
+    scene.classList.remove('split-out'); scene.classList.add('split-in');
+    document.getElementById('roamBtn').style.display='block';
+    document.getElementById('doneBtn').style.display='none';
+    // 达保底后:出现"今日收功"选项(保底+自愿多修)
+    const restBtn=document.getElementById('restBtn');
+    if(S.today.doneIdx.length>=FLOOR[S.realm]){
+      restBtn.style.display='block';
+      document.getElementById('subHint').textContent='已达保底 · 可收功结算,或继续多修向圆满';
+    } else {
+      restBtn.style.display='none';
+      document.getElementById('subHint').textContent='静止时素描线稿 · 云游即奏响设色';
+    }
+    document.getElementById('timeArc').style.strokeDashoffset='742';
+  },430);
+  setTimeout(()=>{ scene.classList.remove('split-in'); },930);
+}
+
+function showDayDone(){
+  const r=settleDay();
+  document.getElementById('roamMain').style.display='none';
+  document.getElementById('lazyRow').style.display='none';
+  document.getElementById('roamDone').style.display='block';
+  document.getElementById('doneSeal').textContent=r.full?'圆':'进';
+  document.getElementById('doneScore').textContent=r.total;
+  document.getElementById('doneVerdict').textContent=r.full?'今日圆满 · 全式修毕':'今日有进 · 保底达成';
+  document.getElementById('gCoin').textContent=S.coin;
+  document.getElementById('gDao').textContent=S.dao;
+  document.getElementById('gStreak').textContent=S.streak;
+  // 突破提示
+  const bt=document.getElementById('btBanner');
+  if(S.pendingBreakthrough){
+    bt.style.display='block';
+    bt.querySelector('.bt-to').textContent=S.pendingBreakthrough;
+  } else bt.style.display='none';
+}
+// 渡劫:复用主视觉做一次全色饱和+旋转,然后切境界
+function runBreakthrough(){
+  const next=S.pendingBreakthrough; if(!next) return;
+  switchToRoamMain();
+  app.classList.add('sailing');
+  scene.style.transition='transform 2s ease'; scene.style.transform='rotate(360deg)';
+  document.getElementById('subHint').textContent='天劫将至 · 全力运转周天';
+  beep(520,.4); setTimeout(()=>beep(680,.4),500); setTimeout(()=>beep(880,.6),1100);
+  setTimeout(()=>{
+    doBreakthrough();
+    scene.style.transition=''; scene.style.transform='';
+    app.classList.remove('sailing');
+    renderTop(); renderRoamHead();
+    document.getElementById('subHint').textContent='已突破至 '+next+' 境 · 道基重铸';
+  },2200);
+}
+function switchToRoamMain(){
+  document.getElementById('roamDone').style.display='none';
+  document.getElementById('roamMain').style.display='block';
+}
+
+document.getElementById('roamBtn').addEventListener('click', startRoam);
+document.getElementById('btBtn').addEventListener('click', runBreakthrough);
+document.getElementById('restBtn').addEventListener('click', ()=>{ document.getElementById('restBtn').style.display='none'; showDayDone(); });
+document.getElementById('prayBtn').addEventListener('click', ()=>{
+  if(S.today.doneIdx.length>0){ flashHint('已开始修行,今日天时不可更改'); return; }
+  if(prayDrawn()){ flashHint('今日已祈福一次'); return; }
+  if(S.coin<prayCost()){ flashHint('方舟币不足(需10)'); return; }
+  openPray();
+});
+function openPray(){
+  const signs=drawThreeSigns();
+  const wrap=document.getElementById('prayTriple');
+  wrap.innerHTML=signs.map((b,i)=>`
+    <div class="sign flip" data-buff="${b.id}" style="animation-delay:${i*0.12}s">
+      <div class="el" style="background:${b.col}">${b.glyph}</div>
+      <div class="snm">${b.name.split(' · ')[0]}</div>
+      <div class="sef">${b.short}</div>
+    </div>`).join('');
+  wrap.querySelectorAll('.sign').forEach(el=>el.addEventListener('click',()=>{
+    if(prayChoose(el.dataset.buff)){
+      closePray(); renderTop(); flashHint('祈福已成 · 今日天时已定');
+    } else { closePray(); flashHint('祈福未成'); }
+  }));
+  document.getElementById('prayMask').style.display='flex';
+}
+function closePray(){ document.getElementById('prayMask').style.display='none'; }
+document.getElementById('prayCancel').addEventListener('click', closePray);
+document.getElementById('prayMask').addEventListener('click', e=>{ if(e.target.id==='prayMask') closePray(); });
+
+/* 偷懒券 UI */
+function renderLazyRow(){
+  const dc=document.getElementById('deloadChip'), sc=document.getElementById('skipChip'), scost=document.getElementById('skipCost');
+  // 省力符
+  if(S.today.deload){ dc.classList.add('active'); dc.classList.remove('used'); dc.innerHTML='省力符 · 今日轻量中'; }
+  else { dc.classList.remove('active','used'); dc.innerHTML='省力符 · 今日轻量 <b>15币</b>'; }
+  // 跳过:免费1次,之后买1次
+  const free=S.today.skipUsed?0:1; const bought=S.today.extraSkipLeft||0;
+  if(free>0){ scost.textContent='免费'; sc.classList.remove('used'); }
+  else if(bought>0){ scost.textContent='可用'; sc.classList.remove('used'); }
+  else if(!S.today.extraSkipBought){ scost.textContent='12币'; sc.classList.remove('used'); }
+  else { scost.textContent='已用完'; sc.classList.add('used'); }
+}
+document.getElementById('deloadChip').addEventListener('click', ()=>{
+  if(S.today.deload){ flashHint('今日已是轻量模式'); return; }
+  const r=buyDeload(); flashHint(r.msg);
+  if(r.ok){ renderTop(); renderLazyRow(); renderRoamHead(); }
+});
+document.getElementById('skipChip').addEventListener('click', ()=>{
+  // 不能跳光:剩余未做的式中,至少留1式真做
+  const remaining=S.today.deck.length - S.today.doneIdx.length;
+  if(remaining<=1){ flashHint('最后一式需真修 · 不可全跳'); return; }
+  const free=S.today.skipUsed?0:1; const bought=S.today.extraSkipLeft||0;
+  if(free>0){ doSkip(true); }
+  else if(bought>0){ doSkip(false); }
+  else {
+    if(S.today.extraSkipBought){ flashHint('今日免修已用完'); return; }
+    const r=buyExtraSkip(); flashHint(r.msg);
+    if(r.ok){ renderTop(); renderLazyRow(); }
+  }
+});
+// 跳过当前式:换降阶替代记为完成(不计同修),消耗一次跳过额度
+function doSkip(isFree){
+  const idx=S.today.doneIdx.length;
+  if(idx>=S.today.deck.length) return;
+  const m=MOVE_BY_ID[S.today.deck[idx]];
+  // 用替代降阶动作(若有)记为完成,给最低分
+  S.today.doneIdx.push(idx);
+  S.today.scores.push(Math.max(1,Math.round(m.base*0.5)));
+  S.today.skippedIdx=S.today.skippedIdx||[]; S.today.skippedIdx.push(idx);
+  S.coin+=1; // 跳过也给点微币
+  if(isFree) S.today.skipUsed=true; else S.today.extraSkipLeft=(S.today.extraSkipLeft||1)-1;
+  // dao/xp minimal
+  S.dao+=1; save();
+  flashHint('已免修此式 · 以辅助式代过');
+  // advance like a flip
+  const next=S.today.doneIdx.length;
+  if(next>=S.today.deck.length){ scene.classList.add('split-out'); setTimeout(()=>showDayDone(),430); }
+  else { renderRoamHead(); renderTop(); renderLazyRow(); }
+}
+function flashHint(msg){ const el=document.getElementById('subHint'); const old=el.textContent; el.textContent=msg; setTimeout(()=>{el.textContent=old;},1800); }
+document.getElementById('doneBtn').addEventListener('click', flipToNext);
+document.getElementById('reviewBtn').addEventListener('click', ()=>switchPage('ledger'));
+
+/* ---------- 修行录 ---------- */
+function renderLedger(){
+  document.getElementById('lDao').textContent=S.dao;
+  document.getElementById('lRealm').textContent=S.realm+['零','一','二','三','四','五','六','七','八','九'][S.realmLayer]+'层';
+  document.getElementById('lStreak').textContent=S.streak;
+  // 周课
+  const w=weekInfo();
+  document.getElementById('weekCur').textContent=w.cur;
+  document.getElementById('weekGoal').textContent=w.goal;
+  document.getElementById('weekBar').style.width=Math.min(100,Math.round(w.cur/w.goal*100))+'%';
+  document.getElementById('weekMsg').textContent = w.cur>=w.goal ? '本周周课已圆满 · 周课圆满称号已得' : ('再积 '+Math.max(0,w.goal-w.cur)+' 修为即圆满本周');
+  // titles
+  const tw=document.getElementById('titlesWall');
+  if(S.titles.length===0){ tw.innerHTML='<div class="t-row locked"><div class="t-name">尚无道号</div><div class="t-meta">连续修行、晋升职业以获得</div></div>'; }
+  else{
+    tw.innerHTML=S.titles.slice().reverse().map(t=>`<div class="t-row"><div class="t-name">${t.name}</div><div class="t-meta">${t.gotAt} · ${t.condition}</div></div>`).join('');
+  }
+  // professions grouped
+  const pg=document.getElementById('proGroups');
+  pg.innerHTML=GROUPS.map(g=>{
+    const cards=g.keys.map(k=>{
+      const P=PROFS[k], p=S.professions[k];
+      const tierName=P.tiers[p.tierIdx];
+      const step=LVL_STEP[p.tierIdx];
+      const pct=Math.min(100,Math.round(p.xp/step*100));
+      const ico=`<svg viewBox="0 0 360 360" class="ico-geo">${buildComp(P.motif,p.tierIdx)}</svg>`;
+      return `<div class="pro-card" data-k="${k}">
+        <div class="ico sailing-static">${ico}</div>
+        <div class="info">
+          <div class="pn">${tierName}<span class="tier">${P.name} · ${p.level}级</span></div>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+          <div class="pm">修为 ${p.xp}/${step} · 已习 ${p.learned.length} 式</div>
+        </div>
+      </div>
+      <div class="pro-detail" id="det-${k}">已掌握:${p.learned.length? p.learned.map(id=>MOVE_BY_ID[id]?MOVE_BY_ID[id].name:id).join('、') : '暂无'}。距升段:${p.tierIdx<2?('练满9级 + 掌握'+(p.tierIdx===0?2:4)+'式'):'已至大师'}。</div>`;
+    }).join('');
+    return `<div class="pro-group"><div class="gh">${g.label}</div>${cards}</div>`;
+  }).join('');
+  // 给修行录的几何小图标上静态色(复用云游设色调色板)
+  const FILLMAP={'fill-dai':'#34505d','fill-dai-d':'#243843','fill-cinn':'#c8503a','fill-cinn-s':'#d4795f','fill-gold':'#c5a35a','fill-paper':'#ece4d3'};
+  pg_root().querySelectorAll('.ico-geo .k-fill').forEach(el=>{
+    const cls=[...el.classList].find(c=>c&&c.startsWith('fill-'));
+    if(FILLMAP[cls]) el.style.fill=FILLMAP[cls];
+  });
+  pg_root().querySelectorAll('.ico-geo .k-line').forEach(el=>el.style.stroke='#7a7363');
+  pg_root().querySelectorAll('.pro-card').forEach(c=>c.addEventListener('click',()=>{ const d=document.getElementById('det-'+c.dataset.k); d.classList.toggle('on'); }));
+}
+function pg_root(){ return document.getElementById('proGroups'); }
+
+/* ---------- 导航 ---------- */
+function switchPage(name){
+  // 顶层视图已接管导航;旧调用统一委托,roam→ark
+  if(typeof switchView==='function'){ switchView(name==='roam'?'ark':name); return; }
+}
+
+/* ---------- init ---------- */
+function arkInit(){
+  ensureToday();
+  ensureHeadlineState();
+  renderTop();
+  if(S.today.doneIdx.length>=S.today.deck.length){ showDayDone(); }
+  else renderRoamHead();
+}
+
+
+/* ===== 宜忌视图渲染器(源自今日宜忌 UI 段) ===== */
+let offsetDays=0,salt=0;
+const WX=Almanac.WX;
+
+
+const WX_COLOR={木:"#5b7a52",火:"#b85c4a",土:"#b89a5a",金:"#8a8f96",水:"#5878a0"};
+const THEMES=[
+  {key:"KANDINSKY",label:"康定斯基",bg:"#f1ede4",ink:"#26221e",panel:"rgba(252,250,245,.78)",accent:"#b85c4a"},
+  {key:"POLLOCK",  label:"波洛克",  bg:"#ece8df",ink:"#221f18",panel:"rgba(250,248,243,.78)",accent:"#3a4a5a"},
+  {key:"GRECO",    label:"格列柯",  bg:"#e8e6ec",ink:"#211c2a",panel:"rgba(250,249,252,.80)",accent:"#6a5a8c"},
+  {key:"DAVINCI",  label:"达芬奇",  bg:"#ece4d3",ink:"#2d251a",panel:"rgba(251,247,238,.80)",accent:"#8a6a36"},
+  {key:"GOYA",     label:"戈雅",    bg:"#e6dfd0",ink:"#221c14",panel:"rgba(249,245,237,.80)",accent:"#7c3a2c"}
+];
+function drawArt(theme,r){
+  const c=document.getElementById('art');const dpr=Math.min(window.devicePixelRatio||1,2);
+  const docH=Math.max(window.innerHeight||0, document.documentElement.clientHeight||0);
+  const W=c.width=innerWidth*dpr,H=c.height=docH*dpr;
+  c.style.width=innerWidth+'px';c.style.height=docH+'px';
+  const x=c.getContext('2d');x.fillStyle=theme.bg;x.fillRect(0,0,W,H);
+  if(theme.key==="KANDINSKY"){const P=["#d6453a","#f2c14e","#2f6f9f","#1a1a1a","#3a7d44","#e07a2f"],rc=()=>P[Math.floor(r()*P.length)];
+    for(let s=0;s<6;s++){x.globalAlpha=.28+r()*.28;x.fillStyle=rc();x.beginPath();x.arc(r()*W,r()*H,(r()*70+30)*dpr,0,7);x.fill();}
+    for(let s=0;s<4;s++){x.globalAlpha=.35;x.fillStyle=rc();const ox=r()*W,oy=r()*H,sz=(r()*70+40)*dpr;x.beginPath();x.moveTo(ox,oy);x.lineTo(ox+sz,oy);x.lineTo(ox+sz/2,oy-sz);x.closePath();x.fill();}
+    for(let s=0;s<8;s++){x.globalAlpha=.4;x.strokeStyle=rc();x.lineWidth=(1+r()*3)*dpr;x.beginPath();x.moveTo(r()*W,r()*H);x.lineTo(r()*W,r()*H);x.stroke();}x.globalAlpha=1;
+  }else if(theme.key==="POLLOCK"){const P=["#1a1a1a","#d6453a","#f2c14e","#2f6f9f","#3a7d44"],rc=()=>P[Math.floor(r()*P.length)];
+    for(let s=0;s<13;s++){x.strokeStyle=rc();x.lineWidth=(1+r()*2.5)*dpr;x.globalAlpha=.35;x.beginPath();let px=r()*W,py=r()*H;x.moveTo(px,py);for(let k=0;k<30;k++){px+=(r()-.5)*W*0.22;py+=(r()-.5)*H*0.22;x.lineTo(px,py);}x.stroke();}
+    x.globalAlpha=.5;for(let s=0;s<100;s++){x.fillStyle=rc();const rr=(r()*4.5+1)*dpr;x.beginPath();x.arc(r()*W,r()*H,rr,0,7);x.fill();}x.globalAlpha=1;
+  }else if(theme.key==="GRECO"){const P=["#5b4b8a","#8a7fb0","#46506b","#cdbfe0","#2e2a44"],rc=()=>P[Math.floor(r()*P.length)];
+    for(let s=0;s<8;s++){x.globalAlpha=.35+r()*.22;x.fillStyle=rc();const ox=r()*W,h=(H*0.4+r()*H*0.5),w=(W*0.08+r()*W*0.14);x.save();x.translate(ox,H);x.rotate((r()-.5)*0.5);x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(-w,-h*0.5,(r()-.5)*w,-h);x.quadraticCurveTo(w,-h*0.5,w*0.4,0);x.closePath();x.fill();x.restore();}x.globalAlpha=1;
+  }else if(theme.key==="DAVINCI"){
+    for(let s=0;s<9;s++){x.globalAlpha=.09+r()*.09;const g=x.createRadialGradient(r()*W,r()*H,0,r()*W,r()*H,(r()*200+120)*dpr);g.addColorStop(0,"#a07c44");g.addColorStop(1,"rgba(160,124,68,0)");x.fillStyle=g;x.fillRect(0,0,W,H);}
+    x.globalAlpha=.3;x.strokeStyle="#5a4424";x.lineWidth=1*dpr;let cx=r()*W,cy=r()*H,a=2+r()*2,ang=r()*6;x.beginPath();for(let t=0;t<5.5;t+=0.05){const rad=a*Math.exp(0.18*t)*dpr;const px=cx+rad*Math.cos(t+ang),py=cy+rad*Math.sin(t+ang);t===0?x.moveTo(px,py):x.lineTo(px,py);}x.stroke();x.globalAlpha=1;
+  }else{const g0=x.createRadialGradient(W*0.5,H*0.4,0,W*0.5,H*0.4,H);g0.addColorStop(0,"#6a5a40");g0.addColorStop(1,"#3a3022");x.globalAlpha=.45;x.fillStyle=g0;x.fillRect(0,0,W,H);
+    const P=["#7c2d24","#9a7434","#c9a24b","#5a4326"],rc=()=>P[Math.floor(r()*P.length)];
+    for(let s=0;s<7;s++){x.globalAlpha=.22+r()*.28;x.fillStyle=rc();const ox=r()*W,oy=r()*H,w=(r()*W*0.3+W*0.1),h=(r()*H*0.25+H*0.08);x.save();x.translate(ox,oy);x.rotate((r()-.5)*0.8);x.beginPath();x.ellipse(0,0,w*0.5,h*0.5,0,0,7);x.fill();x.restore();}x.globalAlpha=1;}
+}
+
+const WD=["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+const KIND_LABEL={食:"FOOD",静:"REST",动:"MOVE",觉:"MIND"};
+function render(){
+  const d=Almanac.targetDate(offsetDays);const r=mulberry32(Almanac.dayKey(d)*97+salt*7919);
+  const theme=THEMES[Math.floor(r()*THEMES.length)];
+  const root=document.documentElement.style;
+  root.setProperty('--bg',theme.bg);root.setProperty('--ink',theme.ink);
+  root.setProperty('--panel',theme.panel);root.setProperty('--accent',theme.accent);
+  document.documentElement.style.background=theme.bg;
+  document.body.style.background=theme.bg;
+  document.getElementById('styleTag').textContent=theme.label;
+
+  const R=Almanac.computeDay(d,salt);
+  document.getElementById('dayNum').textContent=String(d.getDate()).padStart(2,'0');
+  document.getElementById('ym').textContent=`${d.getFullYear()} / ${String(d.getMonth()+1).padStart(2,'0')}`;
+  document.getElementById('weekday').textContent=WD[d.getDay()];
+  document.getElementById('jieqi').textContent=R.jieqi;
+
+  const s=R.season;
+  document.getElementById('season').innerHTML=
+    `<div class="season-head"><span class="season-name">${s.name}</span><span class="season-tone">${s.tone}</span><span class="season-rule"></span></div>
+     <div class="season-body fade">${s.body}</div>`;
+
+  // —— 把方舟训练 headline 注入宜忌视图(由当日令五行驱动)——
+  try{ renderTrainHeadline(R.ling); }catch(e){}
+  const maxE=Math.max(...Object.values(R.vec.e));
+  document.getElementById('energy').innerHTML=WX.map(w=>{
+    const pct=Math.round((R.vec.e[w]/maxE)*100);
+    return `<div class="ebar"><div class="ename">${w}</div>
+      <div class="etrack"><div class="efill" style="width:${pct}%;background:${WX_COLOR[w]}"></div></div></div>`;
+  }).join('');
+
+  document.getElementById('shensha').innerHTML=R.tags.map((t,i)=>
+    `${i>0?'<span class="sep">·</span>':''}<span class="${t.good?'g':''}">${t.t}</span>`).join('');
+
+  const fill=(el,arr)=>{el.innerHTML=arr.map((o,i)=>
+    `<div class="item fade"><span class="inum">${String(i+1).padStart(2,'0')}</span><span class="item-name">${o.t}</span><span class="ikind">${KIND_LABEL[o.k]||''}</span></div>`).join('');};
+  fill(document.getElementById('yiItems'),R.yi);
+  fill(document.getElementById('jiItems'),R.ji);
+
+  const fillFood=(el,arr)=>{el.innerHTML=arr.map(o=>
+    `<div class="food-item fade">${o.t.replace(/^忌/,'')}</div>`).join('');};
+  fillFood(document.getElementById('yiFoodList'),R.yiFood);
+  fillFood(document.getElementById('jiFoodList'),R.jiFood);
+
+  // 内容填充完成后，按最终文档高度绘制背景，确保铺满到底部
+  requestAnimationFrame(()=>drawArt(theme,mulberry32(Almanac.dayKey(d)*97+salt*7919)));
+}
+
+document.getElementById('tabToday').addEventListener('click',()=>{offsetDays=0;salt=0;setTab();render();});
+document.getElementById('tabTomorrow').addEventListener('click',()=>{offsetDays=1;salt=0;setTab();render();});
+function setTab(){document.getElementById('tabToday').classList.toggle('on',offsetDays===0);document.getElementById('tabTomorrow').classList.toggle('on',offsetDays===1);}
+document.getElementById('reroll').addEventListener('click',()=>{salt++;render();});
+window.addEventListener('resize',()=>{ if(curView==='yiji') render(); });
+
+
+/* ============================================================
+   顶层视图调度:宜忌 / 方舟 / 修行录
+   ============================================================ */
+let curView='yiji';
+function switchView(name){
+  curView=name;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById('view-'+name).classList.add('on');
+  document.querySelectorAll('.topnav button').forEach(b=>b.classList.toggle('active', b.dataset.view===name));
+  // 三视图共用宜忌的浅色生成背景:始终显示画布,宜忌视图重绘
+  const art=document.getElementById('art'), veil=document.querySelector('.veil');
+  if(art) art.style.display='block'; if(veil) veil.style.display='block';
+  document.body.classList.remove('dark-bg');
+  if(name==='yiji'){ render(); }
+  else if(name==='ark'){ arkInit(); }
+  else if(name==='ledger'){ renderLedger(); }
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.topnav button').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+
+// 方舟内"查看修行录"按钮 → 顶层切到 ledger 视图
+(function(){
+  const rb=document.getElementById('reviewBtn');
+  if(rb){ rb.onclick=()=>switchView('ledger'); }
+})();
+
+/* 统一启动 */
+function bootApp(){
+  ensureToday();
+  ensureHeadlineState();
+  // 宜忌视图先渲染(默认视图)
+  render();
+  // 方舟顶栏数据也预备好(切过去即用)
+  renderTop();
+  switchView('yiji');
+}
+bootApp();
+
+</script>
+</body>
+</html>
